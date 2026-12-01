@@ -29,7 +29,23 @@ ISL_EMAIL_OK = {"memecoder17@gmail.com"}                                 # e-mai
 APP_GUID = "{E16EAF7B-C860-4636-BC5D-8CA9A1004C51}"
 UNINST = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
 HOME = Path(os.environ["USERPROFILE"])
-CUSTOMER = ["acme client", "âcme client", "acmeclient"]    # Q-name: tên công ty/khách hàng CẤM trong gói (mọi dạng hoa/thường/dấu: xem _forms)
+
+
+def _customer_name():
+    """F4 (review bảo mật 3.3.0): tên khách hàng KHÔNG nằm trong nguồn. Đọc từ installer/needles.local.txt (tệp cục bộ, không theo dõi: .git/info/exclude); thiếu hoặc rỗng = dừng."""
+    p = Path(__file__).resolve().parent / "needles.local.txt"
+    try:
+        lines = [l.strip() for l in p.read_text(encoding="utf-8-sig").splitlines()]
+    except OSError:
+        lines = []
+    lines = [l for l in lines if l and not l.startswith("#")]
+    if not lines:
+        raise SystemExit("LỖI: thiếu hoặc rỗng " + str(p) + " (dòng đầu không phải chú thích = tên khách hàng cấm trong gói; tệp cục bộ, không theo dõi). Dừng.")
+    return lines[0]
+
+
+_CN = _customer_name()
+CUSTOMER = [_CN, "\u00e2" + _CN[1:], _CN.replace(" ", "")]    # Q-name: tên công ty/khách hàng CẤM trong gói (mọi dạng hoa/thường/dấu: xem _forms)
 THIRD = ("app/python/", "app/vendor/")               # bên thứ ba: chỉ R-SECRET / R-PATH / R-NAME / luật tên chung
 GENERATED = {"mcp.json", "unins000.exe", "unins000.dat"}   # sinh lúc cài (chứa đường dẫn cài) -> bỏ R-PATH, vẫn quét luật khác
 UNINS = {"unins000.exe", "unins000.dat"}             # D1: mã của Inno (bên thứ ba) -> chỉ needle, không áp luật regex của "tệp của mình"
@@ -37,7 +53,11 @@ MAX_JSON = 32 * 1024 * 1024
 
 R_TOKEN = [re.compile(p) for p in (
     rb"sk-ant-[A-Za-z0-9_\-]{8,}", rb"sk-[A-Za-z0-9]{16,}", rb"eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}",
-    rb'(?i)"(accessToken|refreshToken|api_?key|apiKey|primaryApiKey)"\s*:\s*"[^"]{8,}')]
+    rb'(?i)"(accessToken|refreshToken|api_?key|apiKey|primaryApiKey)"\s*:\s*"[^"]{8,}',
+    # đa nhà cung cấp (spec §5.5, review M4/L5): OpenAI sk-proj/svcacct/admin, Google API key, OAuth access ya29. / refresh 1//0, JWT 3 đoạn, Bearer, khoá JSON của auth.json / oauth_creds.json
+    rb"sk-(proj|svcacct|admin)-[A-Za-z0-9_\-]{16,}", rb"AIza[0-9A-Za-z_\-]{35}", rb"ya29\.[0-9A-Za-z_\-]{20,}", rb"1//0[0-9A-Za-z_\-]{20,}",
+    rb"eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}", rb"(?i)bearer\s+[A-Za-z0-9._\-]{16,}",
+    rb'(?i)"(id_token|refresh_token|access_token|OPENAI_API_KEY)"\s*:\s*"[^"]{8,}')]
 R_EMAIL = re.compile(rb"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 R_USERPATH = re.compile(rb"(?i)[a-z]:\\users\\[^\\\s\"]+\\")
 R_DWGCODE = re.compile(rb"\bSV-?\d{3,}")             # Q-name: mã bản vẽ khách hàng
@@ -45,10 +65,14 @@ R_DWGCODE = re.compile(rb"\bSV-?\d{3,}")             # Q-name: mã bản vẽ kh
 # không nới luật nào khác). Bù lại: PNG chỉ được có các chunk dưới đây (không tEXt/iTXt/eXIf... mang tên/đường dẫn/GPS); mọi ảnh còn do người xem xét.
 EMAIL_EXEMPT = (".png", ".ico")
 PNG_CHUNKS = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"sRGB", b"gAMA", b"pHYs", b"cHRM"}
-FORBID_SEG_ANY = {".claude", ".agents", "skills", "khungten", "__pycache__", "cad-mcp-deepseek", "logs"}   # M1: nhật ký hiệu năng (perf.jsonl) không bao giờ vào gói
+# Codex/Gemini (M4/L5): thư mục cấu hình + home riêng của palette. KHÔNG thêm "cli" ở đây: python\Lib\site-packages\mcp\cli là thư viện hợp lệ -> chặn app/cli/ ở GỐC (CLI_ROOT)
+FORBID_SEG_ANY = {".claude", ".agents", "skills", "khungten", "__pycache__", "cad-mcp-deepseek", "logs", ".codex", ".gemini", "codex-home", "gemini-home", "agy-home", "skill-nhap", ".skill-tam", "history"}   # M1: nhật ký hiệu năng (perf.jsonl) không bao giờ vào gói
+CLI_ROOT = "app/cli/"                               # CLI do Setup tải lúc cài (ai-cli.ps1), không bao giờ nằm trong staging/gói
 FORBID_SEG_OWN = {"tests", "docs_src"}
 FORBID_FILE_ANY = re.compile(r"(?i)^(skill\.md|.*_helper\.py|e2p\.lsp|ask\.py|claude\.lsp|.*\.pyc|.*\.bak|.*\.log|goi_y\.txt|"
-                             r"config\.json|\.credentials\.json|\.claude\.json.*|\.env|cad_claude_session\.txt|cad_claude_doc(_[0-9]+){0,2}\.txt|.*\.jsonl)$")
+                             r"config\.json|\.credentials\.json|\.claude\.json.*|\.env|cad_claude_session\.txt|cad_claude_doc(_[0-9]+){0,2}\.txt|.*\.jsonl|"
+                             r"auth\.json|oauth_creds\.json|google_accounts\.json|.*creds.*\.json|installation_id|cad_claude_img_.*|"
+                             r".*\.db|plugin-secrets\.json|acp-auth-state\.json|admin_settings\.json)$")
 FORBID_FILE_OWN = re.compile(r"(?i)^(_.*|mcp\.json|.*\.(pem|pfx|p12|key))$")
 
 
@@ -135,7 +159,7 @@ def _alt(items):
 
 def _forms(s):
     """D3: needle được 'gấp' giống hệt khô cỏ (haystack = bytes.lower(), chỉ hạ chữ ASCII): với mỗi dạng chữ (nguyên, lower, upper, title,
-    NFC/NFD) và mỗi mã hoá (UTF-8, UTF-16LE) lấy encode(...).lower(). Nhờ vậy 'ÂCME CLIENT' (Â = C3 82, không bị bytes.lower() hạ) vẫn khớp."""
+    NFC/NFD) và mỗi mã hoá (UTF-8, UTF-16LE) lấy encode(...).lower(). Nhờ vậy tên viết IN HOA có dấu (Â = C3 82, không bị bytes.lower() hạ) vẫn khớp."""
     out = set()
     for v in (s, s.lower(), s.upper(), s.title()):
         for n in {v, unicodedata.normalize("NFC", v), unicodedata.normalize("NFD", v)}:
@@ -229,10 +253,33 @@ def _os_names():
 
 
 SOURCES = ("credentials", "accounts_cfg", "claude_json_account", "claude_json_mcp_env_headers", "settings_env_apikeyhelper",
-           "deepseek", "environ", "session_keys")
+           "deepseek", "environ", "session_keys", "codex_auth", "gemini_creds", "agy")
+ENV_SECRET = re.compile(r"(?i)^(ANTHROPIC_|DEEPSEEK_|OPENAI_|CODEX_|GEMINI_)|^CLAUDE_CODE_OAUTH_TOKEN$|^GOOGLE_API_KEY$|^GOOGLE_APPLICATION_CREDENTIALS$")
+GEMINI_CRED_GLOBS = ("oauth_creds.json", "google_accounts.json", "mcp-oauth-tokens*.json", "a2a-oauth-tokens*.json", "*creds*.json")
+_NOT_SECRET = re.compile(r"(?i)^(https?://|openid\b)")     # scope/URL công khai trong oauth_creds.json không phải bí mật (tránh needle vô nghĩa)
 
 
-def gather(home, config_dir, extra_dirs, deepseek_cfg, environ):
+def _ai_dirs(home, environ, ai_roots):
+    """Nơi Codex / Gemini để lại đăng nhập: ~\\.codex*, $CODEX_HOME, <repo>\\codex-home, %LOCALAPPDATA%\\cad-mcp\\codex-home; Gemini: ~\\.gemini*, $GEMINI_CLI_HOME\\.gemini,
+    <repo>\\gemini-home\\.gemini, %LOCALAPPDATA%\\cad-mcp\\gemini-home\\.gemini. Chỉ trả thư mục có thật (vắng mặt = 0 needle, không lỗi)."""
+    root, local = Path(ai_roots[0]), Path(ai_roots[1])
+    codex = list(Path(home).glob(".codex*")) + [root / "codex-home", local / "cad-mcp" / "codex-home"]
+    gem = list(Path(home).glob(".gemini*")) + [root / "gemini-home" / ".gemini", local / "cad-mcp" / "gemini-home" / ".gemini"]
+    if environ.get("CODEX_HOME"):
+        codex.append(Path(environ["CODEX_HOME"]))
+    if environ.get("GEMINI_CLI_HOME"):
+        gem.append(Path(environ["GEMINI_CLI_HOME"]) / ".gemini")
+    return [d for d in codex if d.is_dir()], [d for d in gem if d.is_dir()]
+
+
+def _agy_dirs(home, ai_roots):
+    """Nơi agy (Antigravity) để lại dữ liệu: <repo>\\agy-home, %LOCALAPPDATA%\\cad-mcp\\agy-home, ~\\.gemini\\antigravity* (của chính IDE)."""
+    root, local = Path(ai_roots[0]), Path(ai_roots[1])
+    ds = [root / "agy-home", local / "cad-mcp" / "agy-home"] + list((Path(home) / ".gemini").glob("antigravity*"))
+    return [d for d in ds if d.is_dir()]
+
+
+def gather(home, config_dir, extra_dirs, deepseek_cfg, environ, ai_roots=None):
     """Thu chuỗi bí mật theo nguồn -> {nguồn: set(chuỗi)}. Chỉ đọc vào bộ nhớ.
     credentials: mọi chuỗi trong mọi .credentials.json dưới ~\\.claude* và $CLAUDE_CONFIG_DIR
     accounts_cfg: token >=16 ký tự trong .claude*\\**\\accounts\\*.cfg
@@ -240,8 +287,10 @@ def gather(home, config_dir, extra_dirs, deepseek_cfg, environ):
     claude_json_mcp_env_headers: mọi chuỗi dưới khoá mcpServers / env / headers trong mỗi .claude.json*
     settings_env_apikeyhelper: env + apiKeyHelper trong mỗi settings*.json dưới ~\\.claude* và extra_dirs (C:\\Autodesk\\cad-mcp\\.claude)
     session_keys: *.key dưới ~\\.claude* (gồm .claude-switch\\cfg\\*\\sessions\\*.key): toàn bộ nội dung đã strip + token >=16 ký tự
-    deepseek: api_key; environ: ANTHROPIC_*, DEEPSEEK_*, CLAUDE_CODE_OAUTH_TOKEN.
-    .credentials.json / *.key không đọc được, không phân tích được hoặc > 32 MB -> PackError (không âm thầm bỏ qua)."""
+    deepseek: api_key; environ: ANTHROPIC_*, DEEPSEEK_*, OPENAI_*, CODEX_*, GEMINI_*, CLAUDE_CODE_OAUTH_TOKEN, GOOGLE_API_KEY, GOOGLE_APPLICATION_CREDENTIALS.
+    codex_auth: mọi chuỗi (trừ URL/scope công khai) trong auth.json dưới các thư mục Codex (_ai_dirs); gemini_creds: oauth_creds.json, google_accounts.json,
+    mcp-oauth-tokens*.json, a2a-oauth-tokens*.json, *creds*.json (chuỗi JSON) và installation_id (nội dung văn bản) dưới các thư mục Gemini.
+    .credentials.json / *.key / auth.json / *creds*.json không đọc được, không phân tích được hoặc > 32 MB -> PackError (không âm thầm bỏ qua); vắng mặt thì không lỗi."""
     src = {n: set() for n in SOURCES}
     dirs = [d for d in Path(home).glob(".claude*") if d.is_dir()]
     if config_dir and Path(config_dir).is_dir():
@@ -288,9 +337,78 @@ def gather(home, config_dir, extra_dirs, deepseek_cfg, environ):
     ds = _json(deepseek_cfg) if deepseek_cfg else None
     if isinstance(ds, dict) and isinstance(ds.get("api_key"), str):
         src["deepseek"].add(ds["api_key"])
-    src["environ"] |= {v for k, v in environ.items() if re.match(r"(?i)^(ANTHROPIC_|DEEPSEEK_)|^CLAUDE_CODE_OAUTH_TOKEN$", k)}
+    src["environ"] |= {v for k, v in environ.items() if ENV_SECRET.match(k)}
+    cdirs, gdirs = _ai_dirs(home, environ, ai_roots if ai_roots is not None else (ROOT, environ.get("LOCALAPPDATA") or Path(home) / "AppData" / "Local"))
+    for d in cdirs:
+        for p in d.rglob("auth.json"):
+            j = _json(p)
+            if j is None:
+                bad += 1
+            src["codex_auth"] |= {s for s in _strings(j) if not _NOT_SECRET.match(s)}
+    for d in gdirs:
+        seen = set()
+        for g in GEMINI_CRED_GLOBS:
+            for p in d.rglob(g):
+                if p in seen:
+                    continue
+                seen.add(p)
+                j = _json(p)
+                if j is None:
+                    bad += 1
+                src["gemini_creds"] |= {s for s in _strings(j) if not _NOT_SECRET.match(s)}
+        for p in d.rglob("installation_id"):
+            try:
+                if p.stat().st_size > MAX_JSON:
+                    raise OSError
+                txt = p.read_text(encoding="utf-8", errors="ignore").strip()
+            except OSError:
+                bad += 1
+                continue
+            if txt:
+                src["gemini_creds"].add(txt)
+    for d in _agy_dirs(home, ai_roots if ai_roots is not None else (ROOT, environ.get("LOCALAPPDATA") or Path(home) / "AppData" / "Local")):
+        for p in d.rglob("*.log"):           # log của agy mang e-mail tài khoản
+            try:
+                if p.stat().st_size > MAX_JSON:   # log agy có thể rất lớn: bỏ qua, nêu rõ tệp nào (R-EMAIL vẫn quét tệp trong gói)
+                    print(f"  (bỏ qua {p}: log > 32 MB, không thu e-mail từ tệp này)")
+                    continue
+                src["agy"] |= {m.group(0).decode("ascii", "ignore") for m in R_EMAIL.finditer(p.read_bytes())}
+            except OSError:
+                bad += 1
+        for p in d.rglob("installation_id"):
+            try:
+                txt = p.read_text(encoding="utf-8", errors="ignore").strip()
+            except OSError:
+                bad += 1
+                continue
+            if txt:
+                src["agy"].add(txt)
+        for g in ("plugin-secrets.json", "*token*"):
+            for p in d.rglob(g):
+                if not p.is_file():
+                    continue
+                j = _json(p)
+                if j is None:
+                    if g == "*token*":   # tên có chữ 'token' mà không phải JSON: thường là tokenizer... nhưng có thể là token thô -> thu như *.key (nội dung đã strip + từng đoạn >=16 ký tự) khi <= 64 KB và là văn bản;
+                        try:             # chỉ bỏ qua (nêu rõ tệp nào) khi nhị phân / quá lớn / không đọc được
+                            raw = p.read_bytes() if p.stat().st_size <= 65536 else None
+                        except OSError:
+                            raw = None
+                        try:
+                            txt = None if raw is None or b"\x00" in raw else raw.decode("utf-8")
+                        except UnicodeDecodeError:
+                            txt = None
+                        if txt is None:
+                            print(f"  (bỏ qua {p}: tên có 'token' nhưng là nhị phân / > 64 KB / không phải JSON; không thu needle từ tệp này)")
+                        elif txt.strip():
+                            src["agy"].add(txt.strip())
+                            src["agy"] |= set(re.findall(r"\S{16,}", txt))
+                    else:
+                        bad += 1
+                    continue
+                src["agy"] |= {s for s in _strings(j) if not _NOT_SECRET.match(s)}
     if bad:
-        raise PackError(f"{bad} tệp .credentials.json/*.key không đọc được, không phân tích được hoặc > 32 MB — sửa/xoá rồi chạy lại")
+        raise PackError(f"{bad} tệp đăng nhập (.credentials.json/*.key/auth.json/*creds*.json/installation_id) không đọc được, không phân tích được hoặc > 32 MB — sửa/xoá rồi chạy lại")
     return src
 
 
@@ -462,7 +580,8 @@ def leaks(root, nd, extra=(), installed=False, prefix="", upstream=frozenset(), 
                 why.append("R-USERPATH")
         segs = [s.lower() for s in rel.split("/")]
         name = segs[-1]
-        if any(s in FORBID_SEG_ANY for s in segs[:-1]) or (not third and any(s in FORBID_SEG_OWN for s in segs[:-1])):
+        if (any(s in FORBID_SEG_ANY for s in segs[:-1]) or (not third and any(s in FORBID_SEG_OWN for s in segs[:-1]))
+                or rel.lower().startswith(CLI_ROOT)):
             why.append("R-NAMEFILE")
         elif not (gen and name in GENERATED) and (FORBID_FILE_ANY.match(name) or (not third and FORBID_FILE_OWN.match(name))):
             why.append("R-NAMEFILE")
@@ -487,6 +606,7 @@ def own_files():
     out = INST / "bin" / "Release"
     f = [(ROOT / "server.py", "app/server.py"),
          (ROOT / "xls2tsv.py", "app/xls2tsv.py"),
+         (ROOT / "pdfread.py", "app/pdfread.py"),          # con PDFium của tool read_pdf (chạy bằng python nhúng + pypdfium2)
          (ROOT / "app_icon.ico", "app/app_icon.ico"),
          (INST / "docs" / "HDSD.html", "app/docs/HDSD.html"),
          (ROOT / "PackageContents.xml", "bundle/PackageContents.xml"),
@@ -494,7 +614,8 @@ def own_files():
          (out / "net8.0-windows" / "ClaudePalette.dll", "bundle/Contents/net8/ClaudePalette.dll"),
          (out / "net10.0-windows" / "ClaudePalette.dll", "bundle/Contents/net10/ClaudePalette.dll"),
          (INST / "docs" / "truoc-khi-cai.txt", "setup/truoc-khi-cai.txt"),
-         (INST / "claude-cli.ps1", "setup/claude-cli.ps1")]
+         (INST / "claude-cli.ps1", "setup/claude-cli.ps1"),
+         (INST / "ai-cli.ps1", "setup/ai-cli.ps1")]
     f += [(ROOT / "app_icon.ico", f"bundle/Contents/{d}icon.ico") for d in ("", "net46/", "net8/", "net10/")]
     f += [(INST / "docs" / s, f"app/docs/{s}") for s in sorted(set(srcs))]
     for s, _ in f:                                    # U-source: mọi nguồn nằm dưới C:\Autodesk\cad-mcp
@@ -564,8 +685,12 @@ def verify(exe, vroot, want_app, want_bundle, snap0, nd, fail, upstream):
     (app / "goi_y.txt").write_text("; palette tự tạo", encoding="utf-8")
     subprocess.run([str(app / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=300, env=build_python.child_env())
     for _ in range(240):                              # unins000 tự chép sang %TEMP% rồi thoát -> chờ
-        if (app.exists() and set(tree(app)) == {"goi_y.txt"} and not bundle.exists()
-                and not reg_exists(tkey) and not reg_exists(tuninst)):   # khoá -Test chỉ bị xoá ở usPostUninstall, SAU khi xoá tệp (spec §5.3.1)
+        try:
+            done = (app.exists() and set(tree(app)) == {"goi_y.txt"} and not bundle.exists()
+                    and not reg_exists(tkey) and not reg_exists(tuninst))   # khoá -Test chỉ bị xoá ở usPostUninstall, SAU khi xoá tệp (spec §5.3.1)
+        except OSError:                               # tệp biến mất giữa lúc duyệt cây: gỡ đang xoá dở (máy tải nặng) -> chờ vòng sau
+            done = False
+        if done:
             break
         time.sleep(0.5)
     left = set(tree(app)) if app.exists() else set()
@@ -579,8 +704,87 @@ def verify(exe, vroot, want_app, want_bundle, snap0, nd, fail, upstream):
         fail.append(r"gỡ không xoá Software\ClaudeCad-Test")
     if reg_exists(tuninst):
         fail.append("gỡ không xoá khoá -TEST_is1")
+    verify_ai(exe, vroot, fail)
     if real_state() != snap0:
         fail.append("TRẠNG THÁI THẬT BỊ ĐỔI (Home thật / bundle thật / khoá gỡ thật)")
+
+
+AI_DL = Path(r"C:\Autodesk\tools\_dl")                # tệp đã tải sẵn trên máy dựng (spec §6): chỉ cho bản cài THỬ qua /AISOURCE, không tải lại từ mạng
+AI_FILES = (("codex", "codex-x86_64-pc-windows-msvc.exe.tar.gz"), ("agy", "agy.exe"),
+           ("codex-host", "codex-code-mode-host-x86_64-pc-windows-msvc.exe"))   # F1: host code mode (asset .exe thường, cùng release rust-v0.171.0)
+CODEX_EXE_SHA = "cefea4ffee1fff04983a99c0dda99944d8b380e891e740a28b32f4b815a6e0b7"
+CODEX_HOST_SHA = "aa02c6460ec6e2cd67d0d402d4fb5a4dc55d1a9b726596fae3534d4dfb023a16"
+AGY_SHA = "91bd7720100dec46acd5a852e8291e5704eb753f5801c625950a15dc414fdf0a"
+AI_LEAF = {"agy.exe": "cli_windows_x64.exe"}   # tên asset trong URL ghim (ai-cli.ps1 -Source tìm theo tên này)
+
+
+def verify_ai(exe, vroot, fail):
+    """Bản cài THỬ thứ hai bật codexcli + agycli (nguồn cục bộ /AISOURCE): codex + agy có đúng hash, --version đúng; gỡ xoá cli + codex-home + agy-home (cả khi có đăng nhập giả)."""
+    src = fresh(vroot.parent / (vroot.name + "-ai"))
+    app = None
+    try:
+        for sub, name in AI_FILES:
+            p = AI_DL / sub / name
+            if not p.is_file():
+                fail.append(f"AI: thiếu {p} (cần cho thử cài Codex/Antigravity)")
+                return
+            shutil.copy2(p, src / AI_LEAF.get(name, name))
+        test = vroot / "thử nghiệm ai"
+        test.mkdir()
+        (test / ".cad-mcp-testroot").write_text("", encoding="ascii")
+        app = test / "cad-mcp"
+        r = subprocess.run([str(exe), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/ACCEPTRISK=yes", "/TASKS=codexcli,agycli",
+                            f"/TESTROOT={test}", f"/DIR={app}", f"/AISOURCE={src}", f"/LOG={vroot / 'install-ai.log'}"], timeout=1800, env=build_python.child_env())
+        if r.returncode:
+            fail.append(f"AI: cài thử lỗi mã {r.returncode}")
+            return
+        codex, agy = app / "cli" / "codex" / "codex.exe", app / "cli" / "agy" / "agy.exe"
+        chost = codex.parent / "codex-code-mode-host.exe"
+        if not (codex.is_file() and agy.is_file()):
+            fail.append("AI: thiếu codex.exe / agy.exe sau khi cài")
+        else:
+            if sha256(codex) != CODEX_EXE_SHA:
+                fail.append("AI: codex.exe cài ra sai hash")
+            if not chost.is_file() or sha256(chost) != CODEX_HOST_SHA:   # F1/G1: host cạnh codex.exe, đúng hash; không có codex-resources / codex-package.json
+                fail.append("AI: codex-code-mode-host.exe thiếu hoặc sai hash")
+            if (codex.parent / "codex-resources").exists() or (codex.parent / "codex-package.json").exists():
+                fail.append("AI: cli/codex có codex-resources / codex-package.json")
+            env = {k: os.environ[k] for k in ("SystemRoot", "windir", "TEMP", "TMP") if k in os.environ}
+            c = subprocess.run([str(codex), "--version"], capture_output=True, text=True, timeout=60, env={**env, "CODEX_HOME": str(test / "ch")})
+            if c.returncode or "0.171.0" not in c.stdout:
+                fail.append("AI: codex --version sai")
+            if sha256(agy) != AGY_SHA:
+                fail.append("AI: agy.exe cài ra sai hash")
+            g = subprocess.run([str(agy), "--version"], capture_output=True, text=True, timeout=120, env={**env, "USERPROFILE": str(test / "ap"), "HOME": str(test / "ap"),
+                                                                                               "APPDATA": str(test / "ap"), "LOCALAPPDATA": str(test / "ap")})
+            if g.returncode or "1.5.13" not in g.stdout:
+                fail.append("AI: agy --version sai")
+        # đăng nhập GIẢ (không bí mật thật): gỡ phải xoá luôn home riêng
+        (app / "codex-home").mkdir(exist_ok=True)
+        (app / "codex-home" / "auth.json").write_text('{"tokens": {"access_token": "FAKE-NOT-A-SECRET"}}', encoding="utf-8")
+        (app / "agy-home" / ".gemini").mkdir(parents=True, exist_ok=True)
+        (app / "agy-home" / ".gemini" / "installation_id").write_text("FAKE-NOT-A-SECRET", encoding="utf-8")
+        subprocess.run([str(app / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=300, env=build_python.child_env())
+        for _ in range(240):
+            if not app.exists():
+                break
+            time.sleep(0.5)
+        if app.exists():
+            try:
+                left_ai = sorted(p.relative_to(app).as_posix() for p in app.rglob("*") if p.is_file())[:10]
+            except OSError:
+                left_ai = ["(đang xoá dở)"]
+            fail.append(f"AI: sau gỡ còn sót {left_ai}")
+        if not (test / ".cad-mcp-testroot").is_file():
+            fail.append("AI: GỠ ĐÃ XOÁ TỆP NGOÀI THƯ MỤC CÀI")
+    finally:
+        # R9: return sớm (cài thử lỗi / thiếu tệp / ngoại lệ) vẫn phải gỡ bản cài thử còn dở; đường bình thường đã gỡ xong (unins000.exe không còn)
+        try:
+            if app is not None and (app / "unins000.exe").is_file():
+                subprocess.run([str(app / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=300, env=build_python.child_env())
+        except (OSError, subprocess.SubprocessError):
+            fail.append("AI: không gỡ được bản cài thử còn dở")
+        shutil.rmtree(src, ignore_errors=True)
 
 
 # ---------- tự kiểm bộ quét ----------
@@ -606,24 +810,24 @@ def selftest():
     checks = []                                       # (tên ca, đạt?) — D1/D2/D4 ngoài bảng quét cây
     try:
         sec = "S3cretTok_ABCDEFGH1234"
-        nd = build_needles({sec}, ["DESKTOP-TEST9"], [r"C:\Users\HOME", r"C:\Autodesk"], ["home"])
+        nd = build_needles({sec}, ["DESKTOP-TEST9"], [str(HOME), r"C:\Autodesk"], [HOME.name])
         files = {
             "app/ok.txt": "bình thường, Home, home".encode(),
             "app/sec.txt": ("x " + sec).encode(),                         # R-SECRET
             "app/sec16.dll": ("x" + sec).encode("utf-16-le"),             # R-SECRET qua UTF-16LE
             "app/python/third.py": sec.encode(),                          # R-SECRET cả ở bên thứ ba
-            "app/p1.txt": rb"C:\Users\HOME\x",                            # R-PATH (+ R-USERPATH)
+            "app/p1.txt": (str(HOME) + "\\x").encode(),                            # R-PATH (+ R-USERPATH)
             "app/p2.txt": b"c:/autodesk/x",                               # R-PATH dạng /
-            "app/python/p3.txt": rb"d:\users\home\y",                     # R-PATH tên ngắn dạng đường dẫn
+            "app/python/p3.txt": (b"d:\\us" + b"ers\\" + HOME.name.lower().encode() + b"\\y"),                     # R-PATH tên ngắn dạng đường dẫn
             "app/n1.txt": "máy DESKTOP-TEST9".encode(),                    # R-NAME
-            "app/n2.txt": "Công ty Acme Client".encode(),                    # R-NAME khách hàng
-            "app/n3.txt": b"ban ve SV-00123",                             # R-NAME mã bản vẽ
-            "app/n4.txt": b"ban ve SV-123",                               # R-NAME mã bản vẽ 3 chữ số (Q-name)
-            "app/n5.txt": b"ban ve SV456 x",                              # R-NAME mã bản vẽ không gạch (Q-name)
-            "app/n6.txt": b"ACME CLIENT",                                   # R-NAME dạng không dấu IN HOA
-            "app/n7.txt": "CÔNG TY ÂCME CLIENT".encode(),                    # R-NAME IN HOA có dấu UTF-8 (D3)
-            "app/n8.dll": "CÔNG TY ÂCME CLIENT".encode("utf-16-le"),         # R-NAME IN HOA có dấu UTF-16LE (D3)
-            "app/n9.txt": "Âcme Client".encode(),                            # R-NAME dạng Title
+            "app/n2.txt": ("Công ty " + _CN.title()).encode(),                    # R-NAME khách hàng
+            "app/n3.txt": b"ban ve S" + b"V-00123",                             # R-NAME mã bản vẽ
+            "app/n4.txt": b"ban ve S" + b"V-123",                               # R-NAME mã bản vẽ 3 chữ số (Q-name)
+            "app/n5.txt": b"ban ve S" + b"V456 x",                              # R-NAME mã bản vẽ không gạch (Q-name)
+            "app/n6.txt": _CN.upper().encode(),                                   # R-NAME dạng không dấu IN HOA
+            "app/n7.txt": ("CÔNG TY Â" + _CN[1:]).upper().encode(),                    # R-NAME IN HOA có dấu UTF-8 (D3)
+            "app/n8.dll": ("CÔNG TY Â" + _CN[1:]).upper().encode("utf-16-le"),         # R-NAME IN HOA có dấu UTF-16LE (D3)
+            "app/n9.txt": ("Â" + _CN.title()[1:]).encode(),                            # R-NAME dạng Title
             "app/n10.txt": "DESKTOP-test9 và desktop-TEST9".encode(),     # R-NAME tên máy lẫn hoa/thường
             "app/ok2.txt": b"SV-12 va SVG123 va XSV-1234x",               # KHÔNG hit: 2 chữ số / chữ thừa / không có \b
             "app/t1.txt": b"sk-ant-oat01-" + b"A" * 40,                   # R-TOKEN
@@ -639,7 +843,7 @@ def selftest():
             "app/img/trail.png": _png_ok() + b"tail",                      # R-PNG: dữ liệu thừa sau IEND
             "app/img/bad.png": b"not a png",                               # R-PNG: không phải PNG
             "app/ico/mail.ico": b"\0\0\1\0" + b"zz ai.do@example.com zz",   # .ico: miễn R-EMAIL
-            "app/u1.txt": rb"D:\Users\bob\x",                             # R-USERPATH
+            "app/u1.txt": (b"D:\\us" + b"ers\\bob\\x"),                             # R-USERPATH
             "app/SKILL.md": b"x",                                         # R-NAMEFILE
             "app/x_helper.py": b"x",
             "app/.claude/a.txt": b"x",
@@ -659,6 +863,39 @@ def selftest():
             "app/python/logs/x.txt": b"x",                                 # M1: cả bên thứ ba
             "app/mcp.json": b"{}",
             "app/.credentials.json": b"{}",
+            # đa nhà cung cấp (spec §5.5): mỗi mẫu 1 ca dương + 1 ca âm
+            "app/t6.txt": b"sk-proj-" + b"A" * 20,                         # R-TOKEN sk-proj
+            "app/t6n.txt": b"sk-proj-short",                               # âm: quá ngắn
+            "app/t7.txt": b"AIza" + b"A" * 35,                             # R-TOKEN Google API key
+            "app/t7n.txt": b"AIza" + b"A" * 10,
+            "app/t8.txt": b"ya29." + b"A" * 25,                            # R-TOKEN OAuth access
+            "app/t8n.txt": b"ya29.short",
+            "app/t9.txt": b"1//0" + b"A" * 25,                             # R-TOKEN OAuth refresh
+            "app/t9n.txt": b"1//0short",
+            "app/t10.txt": b"Authorization: Bearer abcdefghij0123456789",   # R-TOKEN Bearer
+            "app/t10n.txt": b"thieu bearer or basic header; Bearer abc",
+            "app/t11.txt": b'{"refresh_token": "abcdefghijk"}',           # R-TOKEN khoá JSON snake_case
+            "app/t11n.txt": b'{"id_token": "short"}',
+            "app/auth.json": b"{}",                                        # R-NAMEFILE: tệp đăng nhập
+            "app/oauth_creds.json": b"{}",
+            "app/google_accounts.json": b"{}",
+            "app/mcp-creds.json": b"{}",
+            "app/installation_id": b"x",
+            "app/cad_claude_img_1_2_0.jpg": b"x",
+            "app/.codex/a.txt": b"x",
+            "app/.gemini/a.txt": b"x",
+            "app/codex-home/a.txt": b"x",
+            "app/gemini-home/a.txt": b"x",
+            "app/agy-home/a.txt": b"x",                                 # R-NAMEFILE (home riêng của agy: cuộc trò chuyện, log có e-mail)
+            "app/x/conversations/c.db": b"x",                           # R-NAMEFILE (*.db: cuộc trò chuyện của agy)
+            "app/x/plugin-secrets.json": b"{}",                         # R-NAMEFILE
+            "app/x/acp-auth-state.json": b"{}",                         # R-NAMEFILE
+            "app/x/admin_settings.json": b"{}",                         # R-NAMEFILE
+            "app/cli/codex/codex.exe": b"x",                               # CLI chỉ do Setup tải lúc cài: chặn ở GỐC
+            "app/python/Lib/site-packages/mcp/cli/__init__.py": b"x = 1",  # âm: thư viện hợp lệ có thư mục cli
+            "app/authors.json": b"{}",                                     # âm: không phải auth.json
+            "app/okcreds.txt": b"x",                                       # âm: không phải *creds*.json
+            "app/cad_claude_imgx.txt": b"x",                               # âm: thiếu '_' sau img
             "app/python/jsonschema/tests/t.py": b"x",                     # bên thứ ba: tests hợp lệ
             "app/python/cacert.pem": b"-----BEGIN CERTIFICATE-----",      # bên thứ ba: .pem hợp lệ
             "app/vendor/xlrd-2.0.2.dist-info/METADATA": b"Author-email: a@b.org",   # bên thứ ba: e-mail hợp lệ
@@ -688,8 +925,21 @@ def selftest():
                                              "app/__pycache__/m.pyc", "app/goi_y.txt", "app/mcp.json", "app/.credentials.json",
                                              "app/logs/perf.txt", "app/perf.jsonl", "app/data/perf.1.jsonl",
                                              "app/cad_claude_doc_1234.txt", "app/cad_claude_doc_1234_2.txt", "app/python/logs/x.txt")}}
+        want.update({k: "R-TOKEN" for k in ("app/t6.txt", "app/t7.txt", "app/t8.txt", "app/t9.txt", "app/t10.txt", "app/t11.txt")})
+        want.update({k: "R-NAMEFILE" for k in ("app/auth.json", "app/oauth_creds.json", "app/google_accounts.json", "app/mcp-creds.json",
+                                              "app/installation_id", "app/cad_claude_img_1_2_0.jpg", "app/.codex/a.txt", "app/.gemini/a.txt",
+                                              "app/codex-home/a.txt", "app/gemini-home/a.txt", "app/agy-home/a.txt", "app/cli/codex/codex.exe",
+                                              "app/x/conversations/c.db", "app/x/plugin-secrets.json", "app/x/acp-auth-state.json", "app/x/admin_settings.json")})
         for k in sorted(set(got) | set(want)):
             checks.append((f"quét {k}", got.get(k) == want.get(k)))
+        for k in ("app/t6n.txt", "app/t7n.txt", "app/t8n.txt", "app/t9n.txt", "app/t10n.txt", "app/t11n.txt", "app/authors.json", "app/okcreds.txt",
+                  "app/cad_claude_imgx.txt", "app/python/Lib/site-packages/mcp/cli/__init__.py"):
+            checks.append((f"quét {k}: ca âm không hit", k not in got))
+        j3 = [r for r in R_TOKEN if r.pattern.count(b"eyJ") == 2]
+        checks.append(("R_TOKEN JWT 3 đoạn: có mẫu riêng, dương/âm", len(j3) == 1 and bool(j3[0].search(b"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghij0123"))
+                       and not j3[0].search(b"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0")))
+        checks.append(("CLI_ROOT chỉ ở gốc app/cli/ và FORBID_SEG_ANY không có 'cli'", CLI_ROOT == "app/cli/" and "cli" not in FORBID_SEG_ANY
+                       and {".codex", ".gemini", "codex-home", "gemini-home", "agy-home"} <= FORBID_SEG_ANY))
 
         # D1: cây {app} ĐÃ CÀI (không có tiền tố 'app/') quét với prefix="app/": bên thứ ba + tệp sinh lúc cài không bị coi là tệp của mình
         inst = t.parent / "_selftest-setup-inst"
@@ -700,7 +950,7 @@ def selftest():
                    "python/Lib/site-packages/y/tests/t.py": b"x",
                    "mcp.json": rb'{"command": "C:\\Autodesk\\x\\python.exe"}',
                    "unins000.exe": b"MZ sk-" + b"q" * 20 + b" a@b.org",           # bên thứ ba: luật regex không áp
-                   "unins000.dat": b"a@b.org " + rb"c:\users\bob\x\x",
+                   "unins000.dat": b"a@b.org " + (b"c:\\us" + b"ers\\bob\\x\\x"),
                    "server.py": b"print(1)"}
             for rel, data in lay.items():
                 (inst / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -764,6 +1014,71 @@ def selftest():
             checks.append(("D2 needle mcp env bắt được", bool(nd2.secret.search(b"x mcpenv-gggg-777777 y"))))
             checks.append(("D2 needle header bắt được", bool(nd2.secret.search(b"hdrs-hhhh-888888"))))
             checks.append(("D2 needle organizationUuid bắt được", bool(nd2.secret.search(b"orgu-eeee-555555"))))
+            # ---- Codex / Gemini (spec §5.5): nguồn codex_auth, gemini_creds, environ mở rộng ----
+            repo, local = fh / "repo", fh / "local"
+            ai = {fh / ".codex" / "auth.json": {"OPENAI_API_KEY": None, "auth_mode": "chatgpt", "tokens": {
+                      "id_token": "CXID-DDDD-444444", "access_token": "CXAT-EEEE-555555", "refresh_token": "CXRT-FFFF-666666", "account_id": "CXAC-GGGG-777777"}},
+                  fh / "chome" / "auth.json": {"tokens": {"access_token": "CXENV-HHHH-888888"}},
+                  repo / "codex-home" / "auth.json": {"OPENAI_API_KEY": "CXREPO-IIII-999999"},
+                  local / "cad-mcp" / "codex-home" / "auth.json": {"tokens": {"refresh_token": "CXLOC-JJJJ-000000"}},
+                  fh / ".gemini" / "oauth_creds.json": {"access_token": "ya29.GEMA-KKKK-111111", "refresh_token": "1//0GEMR-LLLL-222222", "id_token": "GEMID-MMMM-333333",
+                      "scope": "https://www.googleapis.com/auth/cloud-platform openid", "token_type": "Bearer"},
+                  fh / ".gemini" / "google_accounts.json": {"active": "someone@gm.test", "old": []},
+                  fh / ".gemini" / "mcp-oauth-tokens-v2.json": {"a": {"token": {"accessToken": "GEMMCP-OOOO-555555"}}},
+                  fh / ".gemini" / "a2a-oauth-tokens.json": {"x": "GEMA2A-PPPP-666666"},
+                  fh / ".gemini" / "my-creds.json": {"k": "GEMCRD-QQQQ-777777"},
+                  fh / "ghome" / ".gemini" / "oauth_creds.json": {"access_token": "GEMENV-RRRR-888888"},
+                  repo / "gemini-home" / ".gemini" / "oauth_creds.json": {"access_token": "GEMREPO-SSSS-999999"},
+                  local / "cad-mcp" / "gemini-home" / ".gemini" / "oauth_creds.json": {"access_token": "GEMLOC-TTTT-000000"}}
+            for f, o in ai.items():
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(json.dumps(o), "utf-8")
+            (fh / ".gemini" / "installation_id").write_text("GEMINST-NNNN-444444\n", "utf-8")
+            env_ai = {"CODEX_HOME": str(fh / "chome"), "GEMINI_CLI_HOME": str(fh / "ghome"), "OPENAI_API_KEY": "OAIKEY-UUUU-111111",
+                      "GOOGLE_API_KEY": "GAPIK-VVVV-222222", "GEMINI_API_KEY": "GEMK-WWWW-333333", "CODEX_API_KEY": "CXK-XXXX-444444", "PATH": "NOTNEEDLE-YYYY"}
+            s_ai = gather(fh, None, [dev], ds, env_ai, ai_roots=(repo, local))
+            checks.append(("codex_auth: ~\\.codex, $CODEX_HOME, <repo>\\codex-home, %LOCALAPPDATA%\\cad-mcp\\codex-home (token + id + account)",
+                           {"CXID-DDDD-444444", "CXAT-EEEE-555555", "CXRT-FFFF-666666", "CXAC-GGGG-777777", "CXENV-HHHH-888888", "CXREPO-IIII-999999", "CXLOC-JJJJ-000000"} <= s_ai["codex_auth"]))
+            checks.append(("gemini_creds: oauth_creds, google_accounts, mcp/a2a tokens, *creds*.json, installation_id, 3 nơi home riêng",
+                           {"ya29.GEMA-KKKK-111111", "1//0GEMR-LLLL-222222", "GEMID-MMMM-333333", "someone@gm.test", "GEMMCP-OOOO-555555", "GEMA2A-PPPP-666666", "GEMCRD-QQQQ-777777",
+                            "GEMINST-NNNN-444444", "GEMENV-RRRR-888888", "GEMREPO-SSSS-999999", "GEMLOC-TTTT-000000"} <= s_ai["gemini_creds"]))
+            checks.append(("gemini_creds: scope/URL công khai không thành needle", not any("googleapis" in s or s.lower().startswith("openid") for s in s_ai["gemini_creds"])))
+            checks.append(("environ: OPENAI_/CODEX_/GEMINI_/GOOGLE_API_KEY vào needle, PATH thì không",
+                           {"OAIKEY-UUUU-111111", "GAPIK-VVVV-222222", "GEMK-WWWW-333333", "CXK-XXXX-444444"} <= s_ai["environ"] and "NOTNEEDLE-YYYY" not in set().union(*s_ai.values())))
+            ag = repo / "agy-home" / ".gemini" / "antigravity-cli"
+            (ag / "log").mkdir(parents=True)
+            (ag / "log" / "acp-server-1.log").write_text("login ok for fake.agy" + "@" + "mail.test done", "utf-8")
+            (ag / "installation_id").write_text("AGYINST-ZZZZ-111111\n", "utf-8")
+            (repo / "agy-home" / ".gemini" / "plugin-secrets.json").write_text(json.dumps({"p": "AGYPLG-QQQQ-222222"}), "utf-8")
+            (ag / "tokenizer.model").write_text("PLAINTOK-AAAA-444444 va them chu", "utf-8")   # T3/N2: *token* không phải JSON, văn bản <= 64 KB -> thu như *.key (không PackError)
+            (ag / "blob-token.dat").write_bytes(b"\x00\x01binary\x00")                     # nhị phân -> bỏ qua có nêu tệp
+            with open(ag / "log" / "huge.log", "wb") as hf:                                # R3: log > 32 MB -> bỏ qua, không PackError
+                hf.truncate(MAX_JSON + 1)
+            (ag / "oauth-token.json").write_text(json.dumps({"t": "AGYTOK-RRRR-333333"}), "utf-8")   # *token* là JSON -> vẫn thu needle
+            s_ai = gather(fh, None, [dev], ds, env_ai, ai_roots=(repo, local))
+            checks.append(("agy: tệp *token* không phải JSON bị bỏ qua (không PackError), *token* là JSON vẫn thành needle", "AGYTOK-RRRR-333333" in s_ai["agy"]))
+            checks.append(("agy: *token* văn bản không phải JSON -> nội dung + đoạn >=16 ký tự thành needle; nhị phân và log > 32 MB bị bỏ qua (không PackError)",
+                           {"PLAINTOK-AAAA-444444 va them chu", "PLAINTOK-AAAA-444444"} <= s_ai["agy"]))
+            checks.append(("agy: e-mail trong log\\*.log, installation_id, plugin-secrets.json thành needle (agy-home giả)",
+                           {"fake.agy" + "@" + "mail.test", "AGYINST-ZZZZ-111111", "AGYPLG-QQQQ-222222"} <= s_ai["agy"]))
+            nd_ai = build_needles(_usable(set().union(*s_ai.values())), [], [], [])
+            checks.append(("needle ya29/refresh/auth.json token bắt được trong tệp", bool(nd_ai.secret.search(b"x ya29.gema-kkkk-111111 y")) and bool(nd_ai.secret.search(b"cxrt-ffff-666666"))))
+            eh = fh / "empty"
+            eh.mkdir()
+            s_none = gather(eh, None, [], None, {}, ai_roots=(eh / "r", eh / "l"))
+            checks.append(("codex/gemini: nguồn vắng mặt (không có thư mục) -> 0 needle, không lỗi", not s_none["codex_auth"] and not s_none["gemini_creds"]))
+            for bad_f in (fh / ".codex" / "auth.json", fh / ".gemini" / "oauth_creds.json", fh / ".gemini" / "installation_id"):
+                keep_txt = bad_f.read_bytes()
+                bad_f.write_text("{không phải json" if bad_f.suffix == ".json" else "", "utf-8")
+                try:
+                    gather(fh, None, [dev], ds, {}, ai_roots=(repo, local))
+                    stopped = bad_f.suffix != ".json"     # installation_id rỗng = hợp lệ (không có gì để thu), chỉ JSON hỏng phải dừng
+                except PackError:
+                    stopped = bad_f.suffix == ".json"
+                bad_f.write_bytes(keep_txt)
+                checks.append((f"{bad_f.name} hỏng/rỗng: JSON hỏng -> PackError, rỗng -> không lỗi", stopped))
+            for d in (fh / ".codex", fh / ".gemini", fh / "chome", fh / "ghome", repo, local):
+                shutil.rmtree(d, ignore_errors=True)
             (fh / ".claude" / ".credentials.json").unlink()
             (fh / ".claude-switch" / "cfg" / "acc-1" / ".credentials.json").unlink()
             src = gather(fh, None, [dev], ds, {})
@@ -836,7 +1151,7 @@ def selftest():
 
         # S1 (spec §5.3): R-SECRET miễn CHỈ cho tệp dưới THIRD có sha256 thuộc upstream
         s1c = b"v = '" + sec.encode() + b"'\n"
-        pathc = rb"c:\users\home\z " + sec.encode()
+        pathc = (b"c:\\us" + b"ers\\" + HOME.name.lower().encode() + b"\\z ") + sec.encode()
         hs = lambda b: hashlib.sha256(b).hexdigest()
         up1 = {hs(s1c), hs(pathc), hs(sec.encode())}
         s1 = t.parent / "_selftest-setup-s1"
@@ -1026,7 +1341,7 @@ def main():
     if exe.exists() and not force:
         die(f"{exe} đã có — tăng AppVersion hoặc chạy với --force")
     need = [DOTNET, ISCC, INST / "Vietnamese.isl", build_python.LOCK, build_python.XLS_REQ, INST / "packages.lock.json",
-            INST / "nuget.config", INST / "cad-mcp.iss", INST / "claude-cli.ps1", INST / "check-sig.ps1",
+            INST / "nuget.config", INST / "cad-mcp.iss", INST / "claude-cli.ps1", INST / "ai-cli.ps1", ROOT / "pdfread.py", INST / "check-sig.ps1",
             INST / "docs" / "truoc-khi-cai.txt", INST / "docs" / "HDSD.html"]
     missing = [str(p) for p in need if not p.is_file()]
     if missing:
@@ -1041,8 +1356,9 @@ def main():
     for p in (INST / "cad-mcp.iss", INST / "docs" / "truoc-khi-cai.txt"):
         if not has_bom(p):
             die(f"{p.name} phải là UTF-8 có BOM")
-    if not (INST / "claude-cli.ps1").read_bytes().isascii():
-        die("claude-cli.ps1 phải thuần ASCII")
+    for n in ("claude-cli.ps1", "ai-cli.ps1"):
+        if not (INST / n).read_bytes().isascii():
+            die(f"{n} phải thuần ASCII")
     try:
         nd, skipped = collect_needles()
     except PackError as e:

@@ -10,5 +10,5 @@ if not exist "%OUT%" mkdir "%OUT%"
   /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Xaml.dll ^
   /r:System.IO.Compression.dll /r:System.Xml.dll ^
   /r:"%FW%\WPF\PresentationCore.dll" /r:"%FW%\WPF\PresentationFramework.dll" /r:"%FW%\WPF\WindowsBase.dll" ^
-  "%~dp0..\ClaudePalette.cs" "%~dp0..\Attachments.cs" "%~dp0..\Hotkeys.cs" || exit /b 1
+  "%~dp0..\ClaudePalette.cs" "%~dp0..\Attachments.cs" "%~dp0..\Providers.cs" "%~dp0..\Hotkeys.cs" "%~dp0..\History.cs" || exit /b 1
 echo Built: %OUT%\ClaudePalette.dll

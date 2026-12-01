@@ -51,6 +51,15 @@
       </Setter>
     </Style>
 
+    <!-- Separator của menu tối: PHẢI có Style cục bộ, nếu không ContextMenu áp DarkMenuItem (TargetType MenuItem) lên nó và ném InvalidOperationException (sập AutoCAD, 3.3.2) -->
+    <Style x:Key='DarkSep' TargetType='Separator'>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='Separator'><Border Height='1' Margin='6,3' Background='{StaticResource Head}'/></ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- lưới thuộc tính: ô nhãn | ô giá trị, cao 19px, kẻ #2E3440 -->
     <Style x:Key='Key' TargetType='Border'>
       <Setter Property='BorderBrush' Value='{StaticResource Head}'/>
@@ -288,70 +297,80 @@
       <Button x:Name='AttachBtn' Style='{StaticResource IconBtn}' Content='&#xE723;'
               ToolTip='Đính kèm tệp: ảnh, PDF, văn bản, Excel (hoặc Ctrl+V, kéo thả). Tệp được gửi lên Anthropic cùng tin nhắn. Chỉ đính kèm tệp bạn tin.'/>
       <Button x:Name='CaptureBtn' Style='{StaticResource IconBtn}' Content='&#xE7A8;' Margin='4,0,0,0' ToolTip='Chụp vùng màn hình (palette tạm ẩn; Esc huỷ)'/>
+      <Button x:Name='HistBtn' Style='{StaticResource IconBtn}' Content='&#xE81C;' Margin='4,0,0,0' ToolTip='Hội thoại cũ của bản vẽ này (chỉ xem, AI không nhận)'/>
       <Button x:Name='SendBtn' DockPanel.Dock='Right' Content='Gửi' ToolTip='Gửi (Enter)'/>
       <Button x:Name='StopBtn' DockPanel.Dock='Right' Content='Dừng' Margin='0,0,4,0' IsEnabled='False' ToolTip='Dừng (Esc)'/>
-      <Button x:Name='NewBtn' DockPanel.Dock='Right' Content='Mới' Margin='0,0,4,0' ToolTip='Hội thoại mới'/>
+      <Button x:Name='NewBtn' Style='{StaticResource IconBtn}' DockPanel.Dock='Right' Content='&#xE710;' Margin='0,0,4,0' ToolTip='Hội thoại mới (giữ hội thoại cũ; xem lại bằng nút ⟲)'/>
     </DockPanel>
   </StackPanel>
 
   <Expander x:Name='SettingsSection' DockPanel.Dock='Top' Style='{StaticResource Section}' Header='Cài đặt' IsExpanded='False' Margin='17,3,4,0'>
     <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width='45*'/><ColumnDefinition Width='55*'/></Grid.ColumnDefinitions>
-      <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-      <Border Style='{StaticResource Key}'><TextBlock Text='Model'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Column='1'><ComboBox x:Name='Model'/></Border>
-      <Border Style='{StaticResource Key}' Grid.Row='1'><TextBlock Text='Mức suy nghĩ'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Row='1' Grid.Column='1'><ComboBox x:Name='Effort'/></Border>
-      <Border Style='{StaticResource Key}' Grid.Row='2' ToolTip='Có: tự gửi kèm handle các đối tượng đang chọn trong bản vẽ'>
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+      <Border Style='{StaticResource Key}' ToolTip='Bộ não của palette: Claude (Anthropic), Codex (OpenAI) hoặc Google (Antigravity). Đổi nhà cung cấp = hội thoại mới.'><TextBlock Text='Nhà cung cấp'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Column='1'><ComboBox x:Name='Provider'/></Border>
+      <Border Style='{StaticResource Key}' Grid.Row='1'><TextBlock Text='Model'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='1' Grid.Column='1'><ComboBox x:Name='Model'/></Border>
+      <Border Style='{StaticResource Key}' Grid.Row='2'><TextBlock Text='Mức suy nghĩ'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='2' Grid.Column='1'><ComboBox x:Name='Effort'/></Border>
+      <Border Style='{StaticResource Key}' Grid.Row='3' ToolTip='Có: tự gửi kèm handle các đối tượng đang chọn trong bản vẽ'>
         <TextBlock Text='Kèm đối tượng chọn' TextTrimming='CharacterEllipsis'/>
       </Border>
-      <Border Style='{StaticResource Val}' Grid.Row='2' Grid.Column='1'><ComboBox x:Name='WithSelection'/></Border>
-      <Border Style='{StaticResource Key}' Grid.Row='3' ToolTip='Chỉ khi AutoCAD đang ở trước (không chiếm phím của chương trình khác).'>
+      <Border Style='{StaticResource Val}' Grid.Row='3' Grid.Column='1'><ComboBox x:Name='WithSelection'/></Border>
+      <Border Style='{StaticResource Key}' Grid.Row='4' ToolTip='Chỉ khi AutoCAD đang ở trước (không chiếm phím của chương trình khác).'>
         <TextBlock Text='Phím chụp vùng' TextTrimming='CharacterEllipsis'/>
       </Border>
-      <Border Style='{StaticResource Val}' Grid.Row='3' Grid.Column='1'>
+      <Border Style='{StaticResource Val}' Grid.Row='4' Grid.Column='1'>
         <DockPanel>
           <TextBlock x:Name='HotkeyCaptureClear' DockPanel.Dock='Right' Text='×' Foreground='{StaticResource Dim}' Cursor='Hand' Margin='4,0,2,0' ToolTip='Tắt phím tắt này'/>
           <TextBox x:Name='HotkeyCapture' Style='{StaticResource HotkeyBox}'/>
         </DockPanel>
       </Border>
-      <Border Style='{StaticResource Key}' Grid.Row='4' ToolTip='Chỉ trong AutoCAD, như Ctrl+1 với Properties. Lệnh CLAUDE cũng bật/tắt.'>
+      <Border Style='{StaticResource Key}' Grid.Row='5' ToolTip='Chỉ trong AutoCAD, như Ctrl+1 với Properties. Lệnh CLAUDE cũng bật/tắt.'>
         <TextBlock Text='Phím ẩn/hiện palette' TextTrimming='CharacterEllipsis'/>
       </Border>
-      <Border Style='{StaticResource Val}' Grid.Row='4' Grid.Column='1'>
+      <Border Style='{StaticResource Val}' Grid.Row='5' Grid.Column='1'>
         <DockPanel>
           <TextBlock x:Name='HotkeyToggleClear' DockPanel.Dock='Right' Text='×' Foreground='{StaticResource Dim}' Cursor='Hand' Margin='4,0,2,0' ToolTip='Tắt phím tắt này'/>
           <TextBox x:Name='HotkeyToggle' Style='{StaticResource HotkeyBox}'/>
         </DockPanel>
       </Border>
-      <Border Style='{StaticResource Key}' Grid.Row='5'><TextBlock Text='Gợi ý (goi_y.txt)' TextTrimming='CharacterEllipsis'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Row='5' Grid.Column='1'>
+      <Border Style='{StaticResource Key}' Grid.Row='6'><TextBlock Text='Gợi ý (goi_y.txt)' TextTrimming='CharacterEllipsis'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='6' Grid.Column='1'>
         <StackPanel Orientation='Horizontal'>
           <TextBlock x:Name='EditSuggestions' Text='Sửa' Foreground='#6CB6FF' Cursor='Hand' TextDecorations='{StaticResource LinkUnderline}'/>
           <TextBlock x:Name='ReloadSuggestions' Text='Nạp lại' Foreground='#6CB6FF' Cursor='Hand' TextDecorations='{StaticResource LinkUnderline}' Margin='10,0,0,0'/>
         </StackPanel>
       </Border>
       <!-- skill (3.1.1): nhãn | [chữ trạng thái giãn][link "Quản lý ▾" mở menu]. Grid Margin phải 14 = ô nút × của hàng API key: link thẳng mép phải với "Lưu" -->
-      <Border Style='{StaticResource Key}' Grid.Row='6' ToolTip='Agent Skills: hướng dẫn cách làm do bạn viết hoặc nạp (SKILL.md). Skill là chương trình chạy với quyền của bạn: chỉ nạp skill bạn đã đọc hoặc tin nguồn.'><TextBlock Text='Skill'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Row='6' Grid.Column='1'>
+      <Border Style='{StaticResource Key}' Grid.Row='7' ToolTip='Agent Skills: hướng dẫn cách làm do bạn viết hoặc nạp (SKILL.md). Skill là chương trình chạy với quyền của bạn: chỉ nạp skill bạn đã đọc hoặc tin nguồn.'><TextBlock Text='Skill'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='7' Grid.Column='1'>
         <Grid Margin='0,0,14,0'>
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='Auto'/></Grid.ColumnDefinitions>
           <TextBlock x:Name='SkillStatus' TextTrimming='CharacterEllipsis'/>
-          <TextBlock x:Name='SkillManage' Grid.Column='1' Style='{StaticResource Link}' Text='Quản lý ▾' Margin='6,0,0,0' ToolTip='Mở thư mục skill, tạo skill mới hoặc nạp skill'>
+          <TextBlock x:Name='SkillManage' Grid.Column='1' Style='{StaticResource Link}' Text='Quản lý ▾' Margin='6,0,0,0' ToolTip='Mở thư mục skill, tạo skill mới, nạp hoặc kiểm tra skill (dùng chung cho Claude, Codex, Google)'>
             <TextBlock.ContextMenu>
               <ContextMenu x:Name='SkillMenu' Style='{StaticResource DarkMenu}' ItemContainerStyle='{StaticResource DarkMenuItem}' Placement='Bottom'>
+                <MenuItem x:Name='MenuLogin' Header='Đăng nhập…' ToolTip='Đăng nhập tài khoản cho nhà cung cấp đã chọn (cửa sổ console riêng của palette)'/>
+                <MenuItem x:Name='MenuCheck' Header='Kiểm tra đăng nhập' ToolTip='Cho biết palette đã đăng nhập hay chưa'/>
                 <MenuItem x:Name='MenuOpenSkills' Header='Mở thư mục skill' ToolTip='Mở thư mục skill trong Explorer'/>
                 <MenuItem x:Name='MenuNewSkill' Header='Tạo skill mới' ToolTip='Tạo skill mẫu và mở bằng Notepad'/>
-                <MenuItem x:Name='MenuImportSkill' Header='Nạp skill…' ToolTip='Nạp skill từ SKILL.md hoặc .zip (kể cả bản nháp Claude soạn)'/>
+                <MenuItem x:Name='MenuImportSkill' Header='Nạp skill…' ToolTip='Nạp skill từ SKILL.md hoặc .zip (kể cả bản nháp AI soạn)'/>
+                <MenuItem x:Name='MenuCheckSkills' Header='Kiểm tra skill' ToolTip='Liệt kê skill dùng được, skill bị bỏ (kèm lý do) và bản nháp chờ duyệt'/>
+                <Separator Style='{StaticResource DarkSep}'/>
+                <MenuItem x:Name='MenuOldChats' Header='Hội thoại cũ của bản vẽ này…' ToolTip='Xem lại hội thoại cũ của bản vẽ này (chỉ xem, AI không nhận)'/>
+                <MenuItem x:Name='MenuDelHist' Header='Xoá lịch sử bản vẽ này' ToolTip='Xoá mọi hội thoại đã lưu của bản vẽ này (kèm bản lưu phiên của Claude / Codex)'/>
+                <MenuItem x:Name='MenuDelAll' Header='Xoá toàn bộ lịch sử…' ToolTip='Xoá lịch sử hội thoại của MỌI bản vẽ (kèm bản lưu phiên của Claude / Codex và dữ liệu Google)'/>
               </ContextMenu>
             </TextBlock.ContextMenu>
           </TextBlock>
         </Grid>
       </Border>
-      <Border Style='{StaticResource Key}' Grid.Row='7' ToolTip='Tài khoản Claude: đăng nhập bằng /login. API key: key của console.anthropic.com.'><TextBlock Text='Đăng nhập'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Row='7' Grid.Column='1'><ComboBox x:Name='AuthMode'/></Border>
-      <Border x:Name='ApiKeyLabel' Style='{StaticResource Key}' Grid.Row='8'><TextBlock Text='API key'/></Border>
-      <Border x:Name='ApiKeyVal' Style='{StaticResource Val}' Grid.Row='8' Grid.Column='1'>
+      <Border Style='{StaticResource Key}' Grid.Row='8' ToolTip='Tài khoản: đăng nhập riêng cho palette bằng /login. API key: key của Anthropic hoặc OpenAI (Google chỉ có tài khoản).'><TextBlock Text='Đăng nhập'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='8' Grid.Column='1'><ComboBox x:Name='AuthMode'/></Border>
+      <Border x:Name='ApiKeyLabel' Style='{StaticResource Key}' Grid.Row='9'><TextBlock Text='API key'/></Border>
+      <Border x:Name='ApiKeyVal' Style='{StaticResource Val}' Grid.Row='9' Grid.Column='1'>
         <DockPanel>
           <TextBlock x:Name='ApiKeyClear' DockPanel.Dock='Right' Text='×' Foreground='{StaticResource Dim}' Cursor='Hand' Margin='4,0,2,0' ToolTip='Xoá key đã lưu'/>
           <TextBlock x:Name='ApiKeySave' DockPanel.Dock='Right' Text='Lưu' Foreground='#6CB6FF' Cursor='Hand' TextDecorations='{StaticResource LinkUnderline}' Margin='6,0,0,0' ToolTip='Lưu key (mã hoá theo tài khoản Windows)'/>
@@ -359,7 +378,7 @@
           <PasswordBox x:Name='ApiKeyBox' Style='{StaticResource KeyBox}' ToolTip='Dùng key riêng cho AutoCAD, đặt hạn mức chi cho workspace trong Console. Mã do Claude chạy (run_python) vẫn có thể đọc được key nếu bị nội dung bản vẽ/tệp đính kèm lừa.'/>
         </DockPanel>
       </Border>
-      <TextBlock x:Name='AuthStatus' Grid.Row='9' Grid.ColumnSpan='2' Foreground='{StaticResource Dim}' TextWrapping='Wrap' Margin='4,2,4,4'/>
+      <TextBlock x:Name='AuthStatus' Grid.Row='10' Grid.ColumnSpan='2' Foreground='{StaticResource Dim}' TextWrapping='Wrap' Margin='4,2,4,4'/>
     </Grid>
   </Expander>
 

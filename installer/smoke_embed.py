@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Kiểm Python nhúng của một bản cài: import đủ module server.py cần, sys.path và pythoncom/pywintypes nằm trong python nhúng,
-cache COM (gen_py) trong đó, server MCP trả lời initialize + tools/list qua stdio, và xls2tsv.py đọc được .xls bằng xlrd vendored.
+cache COM (gen_py) trong đó, server MCP trả lời initialize + tools/list qua stdio, xls2tsv.py đọc được .xls bằng xlrd vendored,
+và pdfread.py (con PDFium của tool read_pdf) đọc được một PDF nhỏ; bản pypdfium2 KHÔNG có V8/XFA (JS/XFA lọt vào thì build thất bại).
 KHÔNG gọi tool nào -> không chạm AutoCAD. PATH chỉ còn System32, bỏ PYTHON*/ANTHROPIC_*/CLAUDE_*/DEEPSEEK_* -> không cần Python hệ thống.
     python -I smoke_embed.py <thư_mục_cài (chứa server.py, xls2tsv.py, vendor\\, python\\python.exe)>"""
 import json, os, re, subprocess, sys, threading
@@ -19,9 +20,11 @@ for m in (pythoncom, pywintypes):
     assert os.path.abspath(m.__file__).lower().startswith(py), m.__file__
 win32com.client.gencache.EnsureDispatch("Scripting.Dictionary")
 assert os.path.abspath(win32com.__gen_path__).lower().startswith(py), win32com.__gen_path__
+import pypdfium2
+assert not ({"V8", "XFA"} & set(pypdfium2.PDFIUM_INFO.flags)), "pypdfium2 co V8/XFA: %r" % (pypdfium2.PDFIUM_INFO.flags,)
 print("IMPORT OK", sys.version.split()[0])
 """
-NEED_TOOLS = {"info", "command", "list_entities"}
+NEED_TOOLS = {"info", "command", "list_entities", "read_pdf"}
 SECRET_ENV = re.compile(r"(?i)^(PYTHON|ANTHROPIC_|CLAUDE_|DEEPSEEK_)")
 
 
@@ -43,6 +46,37 @@ def check_xls(app):
     if (app / "python" / "Lib" / "site-packages" / "xlrd").exists():
         raise RuntimeError("xlrd không được nằm trong site-packages (phải dùng vendor\\)")
     print("XLS OK", first.decode("ascii", "replace"))
+
+
+def _tiny_pdf():
+    """PDF 1 trang (200x100) có chữ SMOKE: xref tính tại chỗ."""
+    objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [4 0 R] /Count 1 >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>"]
+    s = "BT /F1 24 Tf 20 40 Td (SMOKE) Tj ET"
+    objs.append("<< /Length %d >>\nstream\n%s\nendstream" % (len(s), s))
+    out, offs = bytearray(b"%PDF-1.4\n"), []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(out))
+        out += ("%d 0 obj\n%s\nendobj\n" % (i, o)).encode("ascii")
+    x = len(out)
+    out += ("xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)).encode() + b"".join(("%010d 00000 n \n" % o).encode() for o in offs)
+    return bytes(out + ("trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, x)).encode())
+
+
+def check_pdf(app):
+    py = app / "python" / "python.exe"
+    env = {k: os.environ[k] for k in ("SystemRoot", "windir", "SystemDrive", "TEMP", "TMP") if k in os.environ}   # như server.py _run_pdfread
+    head = json.dumps({"v": 1, "pages": [1], "long_edge": 2000, "text_max": 20000}).encode("ascii") + b"\n"
+    r = subprocess.run([str(py), "-I", "-S", "-B", "-X", "utf8", str(app / "pdfread.py")], input=head + _tiny_pdf(),
+                       capture_output=True, env=env, cwd=str(app), timeout=60)
+    try:
+        o = json.loads(r.stdout.split(b"\n", 1)[0])
+    except ValueError:
+        o = {}
+    pg = (o.get("pages") or [{}])[0]
+    if r.returncode or o.get("ok") is not True or o.get("page_count") != 1 or "SMOKE" not in pg.get("text", "") or not pg.get("jpeg"):
+        raise RuntimeError(f"pdfread lỗi mã {r.returncode}: {r.stdout[:200]!r} {r.stderr[-300:]!r}")
+    print("PDF OK page_count=1 chữ+ảnh")
 
 
 def check(app):
@@ -88,6 +122,7 @@ def check(app):
         raise RuntimeError(f"thiếu tool: {sorted(NEED_TOOLS - names)}")
     print(f"MCP OK: {len(names)} tool")
     check_xls(app)
+    check_pdf(app)
 
 
 if __name__ == "__main__":

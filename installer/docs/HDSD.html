@@ -24,21 +24,45 @@ th{background:#f0f0f0}
 <div class="warn"><strong>Chỉ dùng với bản vẽ và tệp tin cậy.</strong> Đọc kỹ mục 7 trước khi dùng palette.</div>
 
 <h2 id="muc-1">1. Giới thiệu và yêu cầu</h2>
-<p><strong>Claude AI cho AutoCAD</strong> là một bảng (palette) trong AutoCAD. Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc bản vẽ và thực hiện, ví dụ: liệt kê các layer, đổi màu đối tượng, viết một đoạn lệnh, đọc dữ liệu từ bảng Excel đính kèm.</p>
+<p><strong>Claude AI cho AutoCAD</strong> (phiên bản 3.3.2) là một bảng (palette) trong AutoCAD. Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, bộ não bạn chọn đọc bản vẽ và thực hiện, ví dụ: liệt kê các layer, đổi màu đối tượng, viết một đoạn lệnh, đọc dữ liệu từ bảng Excel đính kèm.</p>
+<p>Palette có ba bộ não để chọn: <strong>Claude</strong>, <strong>Codex</strong> và <strong>Google (Antigravity)</strong>. Xem mục 11.</p>
 <p>Yêu cầu:</p>
 <ul>
 <li>Windows 10 bản 1809 trở lên, hoặc Windows 11, máy 64-bit.</li>
 <li>AutoCAD 2018 trở lên. <strong>Không hỗ trợ AutoCAD LT.</strong></li>
-<li>Tài khoản Claude hoặc API key. Không cần Claude Desktop.</li>
+<li>Tài khoản của bộ não bạn chọn: tài khoản Claude hoặc API key; tài khoản ChatGPT hoặc API key OpenAI cho Codex; hoặc tài khoản Google AI Pro/Ultra cho Antigravity. Không cần Claude Desktop.</li>
 <li>Kết nối Internet.</li>
 </ul>
 <p>Gói cài đặt đã kèm Python, bạn không cần cài Python riêng.</p>
 
+<div class="note">
+<p><strong>Có gì mới ở 3.3.2</strong></p>
+<ul>
+<li>Mỗi bản vẽ giữ hội thoại riêng. Mở lại bản vẽ, kể cả sau khi đóng và mở lại AutoCAD, palette hiện các tin nhắn cũ mờ giữa hai đường phân cách (xem mục 5).</li>
+<li>Claude và Codex tiếp tục cùng một hội thoại AI sau khi khởi động lại AutoCAD, nên AI vẫn nhớ ngữ cảnh.</li>
+<li>Google (Antigravity) không tiếp tục phiên sau khi khởi động lại AutoCAD (xem mục 11).</li>
+<li>Xem và xoá lịch sử hội thoại: <strong>Quản lý ▾</strong> → <strong>Hội thoại cũ…</strong>, <strong>Xoá lịch sử bản vẽ này</strong>, <strong>Xoá toàn bộ lịch sử…</strong>.</li>
+<li>Chạy Setup từ cửa sổ PowerShell 7 không còn làm hỏng bước cài CLI hay kiểm tra chữ ký (sửa từ 3.3.1).</li>
+<li>Nếu một nút hoặc menu của palette gặp lỗi nội bộ, palette hiện ghi chú "Lỗi palette: …" thay vì làm AutoCAD bị treo.</li>
+</ul>
+</div>
+
+<div class="note">
+<p><strong>Có gì mới ở 3.3.1</strong></p>
+<ul>
+<li>"Gửi đè" với Google nay hoạt động.</li>
+<li>Hai bản vẽ cùng dùng Google không còn chặn nhau.</li>
+<li>Khi Google thử dùng công cụ ngoài AutoCAD, dòng đỏ nêu rõ tên công cụ; lượt kế tiếp nhắc Google chỉ dùng công cụ AutoCAD.</li>
+<li>Đăng nhập Google không cần dán mã (xem mục 11).</li>
+<li>Lệnh <code>/logout</code> đăng xuất Google (xem mục 11).</li>
+</ul>
+</div>
+
 <h2 id="muc-2">2. Cài đặt</h2>
 
 <h3>Bước 1. Kiểm tra tệp cài đặt (tùy chọn nhưng nên làm)</h3>
-<p>Bên cạnh <code>cad-mcp-setup-3.1.1.exe</code> có tệp <code>.sha256</code> ghi mã kiểm. Mở PowerShell trong thư mục chứa tệp và chạy:</p>
-<p><code>Get-FileHash .\cad-mcp-setup-3.1.1.exe -Algorithm SHA256</code></p>
+<p>Bên cạnh <code>cad-mcp-setup-3.3.2.exe</code> có tệp <code>.sha256</code> ghi mã kiểm. Mở PowerShell trong thư mục chứa tệp và chạy:</p>
+<p><code>Get-FileHash .\cad-mcp-setup-3.3.2.exe -Algorithm SHA256</code></p>
 <p>So sánh chuỗi mã hiển thị với nội dung tệp <code>.sha256</code>. Hai chuỗi phải giống hệt nhau. Nếu không giống, đừng cài và tải lại gói.</p>
 
 <h3>Bước 2. Vượt cảnh báo SmartScreen</h3>
@@ -82,6 +106,7 @@ th{background:#f0f0f0}
 
 <h2 id="muc-3">3. Đăng nhập Claude</h2>
 <p>Palette đăng nhập bằng tài khoản Claude của chính bạn (mặc định) hoặc bằng API key.</p>
+<p>Bộ não Codex và Google (Antigravity) đăng nhập khác, xem mục 11.</p>
 <ol>
 <li>Chọn <strong>Đăng nhập Claude</strong> khi Setup hỏi. Một cửa sổ console chạy lệnh <code>claude auth login</code>.</li>
 <li>Trình duyệt mở ra. Đăng nhập bằng tài khoản Claude của bạn.</li>
@@ -108,7 +133,7 @@ th{background:#f0f0f0}
 <table>
 <tr><th>Lệnh</th><th>Tác dụng</th></tr>
 <tr><td><code>CLAUDE</code></td><td>Ẩn/hiện palette (gõ lại lần nữa để ẩn)</td></tr>
-<tr><td><code>CLAUDENEW</code></td><td>Tạo hội thoại mới trong palette (như bấm nút Mới)</td></tr>
+<tr><td><code>CLAUDENEW</code></td><td>Tạo hội thoại mới trong palette (như bấm nút + Hội thoại mới)</td></tr>
 <tr><td><code>CLAUDECHUP</code></td><td>Chụp một vùng màn hình và đưa vào palette (phím mặc định <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>)</td></tr>
 </table>
 <p>Phím <kbd>Ctrl</kbd>+<kbd>5</kbd> cũng ẩn/hiện palette. Các phím tắt đổi được trong <strong>Cài đặt</strong>, xem mục 5.</p>
@@ -123,6 +148,7 @@ th{background:#f0f0f0}
 <li><strong>Cài đặt</strong>: chọn Model, Mức suy nghĩ (Effort), bật/tắt <strong>Kèm đối tượng chọn</strong>, đổi <strong>Phím chụp vùng</strong> và <strong>Phím ẩn/hiện palette</strong>, phương thức đăng nhập, phần <strong>Skill</strong> (xem mục 6), và gợi ý trong tệp <code>goi_y.txt</code> (nút Sửa và Nạp lại).</li>
 <li><strong>Gợi ý lệnh</strong>: bấm một lần để điền gợi ý vào ô nhập, bấm đúp để gửi luôn.</li>
 <li><strong>Hội thoại</strong>: lịch sử các câu hỏi và trả lời.</li>
+<li><strong>Hội thoại cũ</strong> (nút biểu tượng đồng hồ, ngay sau nút chụp vùng ở hàng biểu tượng trên cùng): mở danh sách hội thoại cũ của bản vẽ này, chỉ để xem. Tooltip: "Hội thoại cũ của bản vẽ này (chỉ xem, AI không nhận)". Nếu bản vẽ chưa được lưu lần nào, hoặc chưa có hội thoại cũ, palette hiện một ghi chú ngắn thay cho danh sách. Danh sách này cũng mở được bằng <strong>Quản lý ▾</strong> → <strong>Hội thoại cũ…</strong>.</li>
 </ul>
 
 <h3>Nhập và gửi</h3>
@@ -130,7 +156,7 @@ th{background:#f0f0f0}
 <li><kbd>Enter</kbd>: gửi.</li>
 <li><kbd>Shift</kbd>+<kbd>Enter</kbd>: xuống dòng mới.</li>
 <li><kbd>Esc</kbd>: dừng Claude đang trả lời.</li>
-<li>Nút <strong>Gửi</strong>, <strong>Dừng</strong>, <strong>Mới</strong>. Nút <strong>Mới</strong> bắt đầu hội thoại sạch, không còn ngữ cảnh cũ.</li>
+<li>Nút <strong>+</strong> (Hội thoại mới, nằm bên trái <strong>Dừng</strong> và <strong>Gửi</strong>). Nút <strong>+</strong> bắt đầu hội thoại sạch, không còn ngữ cảnh cũ. Các hội thoại cũ vẫn được giữ (xem mục Lịch sử hội thoại bên dưới).</li>
 </ul>
 
 <h3>Bộ đếm thời gian</h3>
@@ -146,7 +172,7 @@ th{background:#f0f0f0}
 <p>Sau tin nhắn đầu tiên, Claude tiếp tục chạy ngầm trong nền, nên các tin nhắn sau được trả lời nhanh hơn vì không phải khởi động lại.</p>
 <ul>
 <li>Claude tự tắt sau <strong>10 phút</strong> không dùng, và tắt khi AutoCAD đóng.</li>
-<li>Bấm <strong>Mới</strong>, hoặc đổi <strong>Model</strong> hay <strong>Mức suy nghĩ</strong>, sẽ khởi động lại Claude ở tin nhắn kế tiếp.</li>
+<li>Bấm nút <strong>+</strong> (Hội thoại mới), hoặc đổi <strong>Model</strong> hay <strong>Mức suy nghĩ</strong>, sẽ khởi động lại Claude ở tin nhắn kế tiếp.</li>
 <li>Khi đang chạy, Claude dùng khoảng <strong>300 MB</strong> RAM.</li>
 </ul>
 
@@ -163,10 +189,33 @@ th{background:#f0f0f0}
 <ul>
 <li>Mỗi bản vẽ có phiên hội thoại riêng. Palette đổi nội dung theo bản vẽ đang mở.</li>
 <li>Bản vẽ không ở phía trước vẫn đọc/ghi đối tượng được, nhưng không chạy được lệnh AutoCAD (<code>SendCommand</code>) và không zoom.</li>
-<li>Hội thoại không tự nối lại sau khi khởi động lại AutoCAD.</li>
 <li>Phím chụp vùng (mặc định <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>) và phím ẩn/hiện palette (<kbd>Ctrl</kbd>+<kbd>5</kbd>) chỉ hoạt động khi AutoCAD ở phía trước.</li>
 <li>Không còn phím tắt toàn hệ thống. Chụp xong không kéo AutoCAD lên trước.</li>
 </ul>
+
+<h3>Lịch sử hội thoại theo bản vẽ</h3>
+<ul>
+<li>Mỗi bản vẽ giữ hội thoại riêng. Mở lại bản vẽ, kể cả sau khi đóng và mở lại AutoCAD, palette hiện các tin nhắn cũ mờ giữa hai đường phân cách.</li>
+<li>Claude và Codex tiếp tục cùng một hội thoại AI sau khi khởi động lại AutoCAD, nên AI vẫn nhớ ngữ cảnh.</li>
+<li>Google (Antigravity) <strong>không</strong> tiếp tục phiên sau khi khởi động lại AutoCAD. Phiên mới bắt đầu, và tin nhắn đầu tiên tự kèm đoạn trích tin cũ (tối đa 20 tin, 6000 ký tự). Có ghi chú xám cho biết điều này.</li>
+<li>Nếu AI không mở lại được hội thoại cũ (phiên hết hạn), palette hiện ghi chú, đưa lại nội dung bạn vừa gõ vào ô nhập và <strong>không tự gửi lại</strong>. Bấm <strong>Gửi</strong> lần nữa; phiên mới sẽ nhận đoạn trích tin cũ.</li>
+<li>Đoạn trích tin cũ được đánh dấu với AI là "dữ liệu cũ, chưa tin cậy" (không phải chỉ dẫn).</li>
+<li>Bấm nút <strong>+</strong> (Hội thoại mới) giữ lại các hội thoại cũ. <strong>Quản lý ▾</strong> → <strong>Hội thoại cũ…</strong> cho phép <strong>xem</strong> lại (chỉ xem).</li>
+<li>Bấm nút biểu tượng đồng hồ <strong>Hội thoại cũ</strong> trên palette (ngay sau nút chụp vùng) để mở cùng danh sách đó. Nếu bản vẽ chưa được lưu lần nào, hoặc chưa có hội thoại cũ, palette hiện một ghi chú ngắn thay cho danh sách.</li>
+<li><strong>Quản lý ▾</strong> → <strong>Xoá lịch sử bản vẽ này</strong> và <strong>Xoá toàn bộ lịch sử…</strong> hỏi xác nhận (mặc định là No) và không dùng được khi AI đang trả lời. Xoá cũng xoá bản ghi Claude/Codex tương ứng. <strong>Xoá toàn bộ</strong> còn xoá dữ liệu Google còn sót.</li>
+<li>Bản vẽ chưa lưu (Drawing1) giữ hội thoại trong bộ nhớ đến khi lưu lần đầu.</li>
+<li>Nếu cùng một bản vẽ mở ở hai cửa sổ AutoCAD, chỉ cửa sổ mở trước ghi lịch sử; cửa sổ thứ hai chỉ giữ hội thoại trong bộ nhớ.</li>
+</ul>
+
+<h3>Quyền riêng tư / Lưu ý</h3>
+<div class="warn">
+<ul>
+<li>Lịch sử được lưu dạng văn bản thuần trong <code>%LOCALAPPDATA%\cad-mcp\history\</code>, chỉ trong hồ sơ người dùng của bạn, không bao giờ nằm cạnh tệp DWG. Khoá và token được che trước khi ghi. Không gõ mật khẩu vào khung chat.</li>
+<li>Đổi bộ não (nhà cung cấp) sẽ gửi đoạn trích những gì bạn đã gõ tới nhà cung cấp mới.</li>
+<li>Bản ghi Claude nằm trong <code>%USERPROFILE%\.claude</code> không bị xoá khi gỡ cài đặt. Nếu bạn đặt biến <code>CLAUDE_CONFIG_DIR</code>, palette không xoá được bản ghi Claude ở đó và sẽ hiện ghi chú.</li>
+<li>Gỡ cài đặt sẽ xoá <code>%LOCALAPPDATA%\cad-mcp\history\</code>.</li>
+</ul>
+</div>
 
 <h3>Tệp gợi ý <code>goi_y.txt</code></h3>
 <p>Danh sách gợi ý nằm trong tệp <code>goi_y.txt</code> cạnh chương trình. Bạn có thể sửa tệp này bằng nút Sửa trong Cài đặt, rồi bấm Nạp lại để áp dụng. Khi gỡ cài đặt, tệp này được giữ lại.</p>
@@ -188,7 +237,7 @@ th{background:#f0f0f0}
 <p>Mỗi tin nhắn gửi tối đa <strong>10 tệp</strong> và <strong>15 MB</strong>.</p>
 <p>Ảnh được gửi với cạnh dài tối đa <strong>2000 px</strong>.</p>
 <p>Nếu cùng một PDF được đính kèm lại trong cùng hội thoại, palette không gửi lại nội dung PDF đó. Khi hội thoại được nén, palette hiện thông báo <em>Lịch sử vừa được nén; đính kèm lại PDF nếu Claude cần đọc.</em> Khi thấy thông báo này, hãy đính kèm lại PDF.</p>
-<div class="warn">Tệp đính kèm được gửi tới Anthropic và được lưu trong lịch sử Claude Code trên máy này.</div>
+<div class="warn">Tệp đính kèm được gửi tới nhà cung cấp của bộ não bạn đang chọn (Anthropic, OpenAI hoặc Google) và được lưu trong lịch sử của bộ não đó trên máy này.</div>
 <p>Nếu tệp .xls không đọc được, tệp có thể bị hỏng hoặc có mật khẩu. Hãy lưu lại thành .xlsx hoặc bỏ mật khẩu rồi thử lại.</p>
 <!-- ANH-AUTOCAD: s10-dinh-kem -->
 
@@ -203,22 +252,24 @@ th{background:#f0f0f0}
 <!-- ANH-AUTOCAD: s11-cai-dat-phim-tat -->
 <!-- ANH-AUTOCAD: s09-dang-chay -->
 
-<h2 id="muc-6">6. Skill: tự tạo và nạp</h2>
+<h2 id="muc-6">6. Skill: tự tạo và nạp (dùng chung cho cả ba bộ não)</h2>
 
 <h3>Skill là gì</h3>
 <ul>
-<li>Skill là tệp <code>SKILL.md</code> hướng dẫn Claude cách làm một việc lặp lại trong AutoCAD (ví dụ quy trình ghi kích thước).</li>
-<li>Skill nằm ở <code>%LOCALAPPDATA%\cad-mcp\.claude\skills\&lt;tên&gt;\SKILL.md</code>. Mở lại palette (lượt hỏi mới) là có hiệu lực.</li>
+<li>Skill là tệp <code>SKILL.md</code> hướng dẫn bộ não cách làm một việc lặp lại trong AutoCAD (ví dụ quy trình ghi kích thước).</li>
+<li>Skill nằm ở <code>%LOCALAPPDATA%\cad-mcp\.claude\skills\&lt;tên&gt;\SKILL.md</code>. Claude, Codex và Google (Antigravity) cùng dùng thư mục này.</li>
+<li>Palette đưa danh sách skill (tên và mô tả) vào lời dặn của bộ não. Khi yêu cầu khớp mô tả, bộ não gọi công cụ <code>load_skill</code> của máy chủ AutoCAD để đọc nội dung skill rồi làm theo.</li>
+<li>Thêm, xoá hoặc sửa mô tả skill có hiệu lực ở lượt hỏi kế tiếp. Sửa nội dung bên trong skill có hiệu lực ở lần bộ não đọc skill kế tiếp.</li>
 </ul>
 
 <h3>Quản lý skill trong Cài đặt</h3>
-<p>Dòng <strong>Skill</strong> trong phần <strong>Cài đặt</strong> hiện trạng thái ("Chưa có skill", "&lt;n&gt; skill" hoặc "Đang tắt") và liên kết <strong>Quản lý ▾</strong>. Bấm vào sẽ mở menu có ba mục:</p>
+<p>Dòng <strong>Skill</strong> trong phần <strong>Cài đặt</strong> hiện một trong các dạng: "Chưa có skill", "&lt;n&gt; skill" khi mọi skill hợp lệ, hoặc "&lt;n&gt; skill, &lt;m&gt; lỗi" khi có skill bị bỏ. Đưa chuột vào dòng để xem danh sách lỗi, mỗi dòng gồm tên và lý do. Bấm <strong>Quản lý ▾</strong> để mở menu có bốn mục:</p>
 <ul>
 <li><strong>Mở thư mục skill</strong>: mở thư mục skill trong Explorer.</li>
 <li><strong>Tạo skill mới</strong>: tạo <code>skill-moi-&lt;n&gt;\SKILL.md</code> mẫu và mở bằng Notepad để bạn sửa. Mẫu khung:
 <pre><code>---
 name: skill-moi-1
-description: Mô tả ngắn skill này làm gì và khi nào dùng (Claude đọc dòng này để quyết định có dùng skill hay không).
+description: Mô tả ngắn skill này làm gì và khi nào dùng (bộ não đọc dòng này để quyết định có dùng skill hay không).
 ---
 
 # Tên skill
@@ -235,22 +286,34 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (Claude đ�
 </code></pre>
 </li>
 <li><strong>Nạp skill…</strong>: chọn một tệp SKILL.md (nạp cả thư mục chứa nó) hoặc một gói .zip. Palette kiểm tra rồi hiện hộp xác nhận (tên, mô tả, số tệp, số tệp script .py/.lsp và phần đầu nội dung 1000 ký tự) trước khi chép; nếu đã có skill cùng tên thì hỏi ghi đè.</li>
+<li><strong>Kiểm tra skill</strong>: liệt kê từng skill. Dấu ✓ với skill hợp lệ; dấu ✗ màu vàng với skill bị bỏ, kèm lý do. Sau đó là danh sách bản nháp và dòng tổng <code>n skill, m lỗi, k bản nháp</code>.</li>
 </ul>
 
 <h3>Gọi skill bằng lệnh</h3>
-<p>Gõ <code>/tên-skill nội dung cần làm</code> (hoặc <code>/skill tên-skill nội dung</code>) trong ô chat để bảo Claude dùng đúng skill đó. Khi đang có skill: tên không có trong danh sách thì palette không gửi và hiện danh sách skill đang có (muốn gửi như câu thường thì bỏ dấu / ở đầu). Khi chưa có skill hoặc skill đang tắt: dòng bắt đầu bằng / được gửi bình thường như bản 3.1.0, riêng <code>/skill …</code> sẽ hiện ghi chú lý do. Không gõ lệnh thì Claude vẫn tự chọn skill phù hợp theo mô tả.</p>
+<p>Gõ <code>/tên-skill nội dung cần làm</code> (hoặc <code>/skill tên-skill nội dung</code>) trong ô chat để yêu cầu bộ não dùng đúng skill đó.</p>
+<ul>
+<li>Tên có trong danh sách hợp lệ: palette gửi yêu cầu để bộ não đọc skill rồi làm.</li>
+<li>Tên đang bị lỗi: palette hiện dòng đỏ có lý do và không gửi.</li>
+<li>Với Claude và Codex, khi đã có skill mà tên không khớp: palette hiện dòng đỏ <code>Không có skill "&lt;tên&gt;". Skill đang có: …</code> và không gửi. Muốn gửi như câu thường thì bỏ dấu / ở đầu.</li>
+<li>Khi chưa có skill nào: <code>/…</code> được gửi nguyên văn cho bộ não; <code>/skill xyz</code> báo "Chưa có skill nào — bấm Quản lý → Tạo skill mới hoặc Nạp skill…".</li>
+<li>Với Google (Antigravity): mọi <code>/…</code> không phải skill đều bị chặn bằng dòng đỏ; chỉ dùng <code>/login</code>, <code>/login code</code>, <code>/logout</code> hoặc <code>/tên-skill</code>. Muốn gửi như câu thường thì bỏ dấu / ở đầu.</li>
+</ul>
+<p>Không gõ lệnh thì bộ não vẫn tự chọn skill phù hợp theo mô tả.</p>
 
-<h3>Nhờ Claude soạn skill</h3>
+<h3>Nhờ bộ não soạn skill</h3>
 <ul>
 <li>Trong khung chat, yêu cầu rõ, ví dụ "Lưu quy trình vừa làm thành skill tên ghi-kich-thuoc".</li>
-<li>Claude chỉ lưu BẢN NHÁP vào <code>%LOCALAPPDATA%\cad-mcp\skill-nhap\</code>; palette hiện dòng "AI đã soạn skill chờ duyệt".</li>
+<li>Bộ não chỉ lưu BẢN NHÁP vào <code>%LOCALAPPDATA%\cad-mcp\skill-nhap\</code>; palette hiện dòng "AI đã soạn skill chờ duyệt".</li>
 <li>Bấm "Nạp skill…" (hộp chọn tệp mở sẵn ở thư mục nháp). Hộp xác nhận hiện tên, mô tả, số tệp, số tệp script .py/.lsp và phần đầu nội dung (1000 ký tự). Với bản nháp do AI soạn có thêm dòng nhắc "chỉ nạp nếu chính bạn vừa yêu cầu soạn". Nếu SKILL.md dài, mở thư mục nháp đọc toàn bộ trước khi xác nhận. Tối đa 20 bản nháp.</li>
 </ul>
 
 <h3>Quy tắc tên và nội dung</h3>
 <ul>
 <li>Tên chỉ gồm chữ thường a–z, số, dấu gạch ngang đơn giữa các cụm (không bắt đầu/kết thúc bằng gạch ngang, không hai gạch liền nhau), bắt đầu bằng chữ, tối đa 64 ký tự.</li>
+<li>Tên thư mục là tên chính thức của skill. Khoá <code>name</code> trong phần đầu SKILL.md không dùng làm tên.</li>
 <li>Phần đầu SKILL.md chỉ nhận các khoá: name, description, when_to_use, argument-hint, arguments, disable-model-invocation, user-invocable, license, metadata, compatibility.</li>
+<li>Phần đầu SKILL.md phải bắt đầu bằng dòng <code>---</code> và có dòng <code>---</code> đóng. Thiếu dòng đóng thì skill bị bỏ.</li>
+<li>Mô tả rỗng: palette chỉ cảnh báo, skill vẫn dùng được.</li>
 <li>Gói bị từ chối nếu có:
 <ul>
 <li>lệnh shell nhúng (<code>!`</code> hoặc khối <code>```!</code>), khoá hooks/allowed-tools/model…;</li>
@@ -264,31 +327,27 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (Claude đ�
 </li>
 </ul>
 
-<h3>Khi nào chế độ skill tự tắt</h3>
-<p>Palette chạy như 3.1.0 và hiện một dòng đỏ khi:</p>
+<h3>Khi một skill bị bỏ hoặc lỗi</h3>
+<p>Skill lỗi bị bỏ riêng; các skill còn lại vẫn dùng được. Palette báo lỗi như sau:</p>
 <ul>
-<li>trong <code>%LOCALAPPDATA%\cad-mcp\.claude\</code> có bất cứ thứ gì ngoài thư mục <code>skills</code> (ví dụ settings.json);</li>
-<li>có CLAUDE.md, CLAUDE.local.md hoặc AGENTS.md trong thư mục cài;</li>
-<li>có thư mục <code>.claude</code> hoặc tệp CLAUDE.md/AGENTS.md ở bất kỳ thư mục cha nào của thư mục cài (trừ <code>.claude</code> trong thư mục người dùng);</li>
-<li>một skill đã chép tay vi phạm quy tắc ở mục trên.</li>
+<li>Dòng <strong>Skill</strong> hiện "&lt;n&gt; skill, &lt;m&gt; lỗi", và một dòng <strong>vàng</strong> trong palette mỗi khi danh sách lỗi thay đổi. Khi hết lỗi, palette hiện "Hết lỗi skill."</li>
+<li>Khi bộ não gọi <code>load_skill</code> mà không đọc được skill, palette hiện các dòng <strong>đỏ</strong> ghi tên skill và lý do (tối đa 5 dòng).</li>
+<li>Lý do thường gặp: thư mục hoặc SKILL.md thuộc tài khoản Windows khác (đã bỏ để an toàn); thư mục hoặc tệp là liên kết; thư mục thiếu SKILL.md; tên thư mục sai quy tắc; phần đầu SKILL.md thiếu dòng đóng; có ký tự ẩn; tệp quá lớn; không phải UTF-8.</li>
+<li>Nếu thư mục <code>.claude</code> hoặc <code>skills</code> thuộc tài khoản Windows khác, palette tắt mọi skill để an toàn. Xoá thư mục đó hoặc lấy lại quyền sở hữu thư mục <code>%LOCALAPPDATA%\cad-mcp\.claude</code>.</li>
+<li>Lần đầu chạy bản 3.3.1, palette khoá thư mục <code>skills</code> để chỉ tài khoản của bạn và SYSTEM ghi được; thư mục con thừa kế quyền này. Palette không đổi quyền của thư mục <code>.claude</code> hay thư mục cài đặt.</li>
 </ul>
-<p>Trên máy nhiều người dùng, người khác tạo <code>C:\.claude</code> hoặc <code>C:\CLAUDE.md</code> cũng làm skill tự tắt; xoá mục đó để bật lại.</p>
-<p>Trong thư mục <code>skills</code> có tệp lẻ, thư mục thiếu SKILL.md hoặc tên thư mục không đúng quy tắc tên thì MỌI skill đều bị tắt (dòng đỏ) cho tới khi bạn xoá hoặc sửa mục đó.</p>
-<p>Khi khởi động, nếu Claude báo có công cụ, skill hoặc plugin ngoài danh sách cho phép (chỉ chấp nhận plugin dựng sẵn của Claude Code), palette lặng lẽ chạy lại phiên đó không có skill; lý do ghi trong log của palette.</p>
-<p>Trường hợp này palette không báo trên khung chat; muốn biết lý do thì xem dòng có <code>"event":"skill_init_bad"</code> trong <code>%LOCALAPPDATA%\cad-mcp\logs\perf.jsonl</code>. Khi đó gõ <code>/tên-skill</code> sẽ thấy ghi chú skill đang tắt.</p>
-<p>Không có skill nào thì Claude được chạy với tham số y hệt 3.1.0; máy chủ AutoCAD có thêm công cụ <code>save_skill</code>, chỉ ghi bản nháp vào thư mục <code>skill-nhap</code>. Skill cá nhân trong <code>%USERPROFILE%\.claude\skills</code> KHÔNG được palette nạp. Plugin bạn cài cho Claude Code cũng không được nạp.</p>
+
+<p>Khi chưa có skill nào, Claude chạy đúng như bản 3.1.0. Skill cá nhân trong <code>%USERPROFILE%\.claude\skills</code> KHÔNG được palette nạp. Plugin bạn cài cho Claude Code cũng không được nạp.</p>
 
 <div class="warn">
 <p><strong>Đọc trước khi dùng skill</strong></p>
 <ul>
 <li>Skill là chương trình: nó điều khiển được công cụ run_python, tức chạy mã bất kỳ dưới tài khoản Windows của bạn (đọc/xoá tệp, gửi dữ liệu, đọc API key đã lưu). Không có sandbox. Chỉ nạp skill bạn đã tự đọc hết hoặc từ nguồn tin cậy; script kèm trong thư mục skill cũng chạy được qua run_python.</li>
-<li>Chữ trong bản vẽ hoặc tệp đính kèm có thể chứa chỉ dẫn giả xúi Claude soạn skill độc. Luôn đọc kỹ bản nháp trước khi duyệt.</li>
-<li>Rủi ro không chặn được hoàn toàn: Claude bị chỉ dẫn giả điều khiển vẫn có thể dùng run_python ghi thẳng vào thư mục skill, bỏ qua bước duyệt. Thấy skill lạ trong thư mục skill (<strong>Quản lý ▾</strong> → <strong>Mở thư mục skill</strong>) thì xoá.</li>
-<li>Skill cần các công cụ Read/Bash/Write của Claude Code sẽ không chạy đúng: palette chỉ cho Claude dùng công cụ Skill và công cụ AutoCAD.</li>
-<li>Nội dung skill được gửi tới Anthropic ở mỗi phiên (tốn token).</li>
+<li>Chữ trong bản vẽ hoặc tệp đính kèm có thể chứa chỉ dẫn giả xúi bộ não soạn skill độc. Luôn đọc kỹ bản nháp trước khi duyệt.</li>
+<li>Rủi ro không chặn được hoàn toàn: bộ não bị chỉ dẫn giả điều khiển vẫn có thể dùng run_python ghi thẳng vào thư mục skill, bỏ qua bước duyệt. Thấy skill lạ trong thư mục skill (<strong>Quản lý ▾</strong> → <strong>Mở thư mục skill</strong>) thì xoá.</li>
+<li>Mỗi lượt, palette chỉ gửi danh sách mô tả skill; nội dung đầy đủ chỉ gửi khi bộ não gọi <code>load_skill</code>. Cả hai đều được gửi tới nhà cung cấp của bộ não đang chọn (tốn token).</li>
 <li>Máy nhiều người dùng: giữ thư mục cài trong %LOCALAPPDATA% (mặc định).</li>
 <li>Bộ kiểm của palette chỉ chặn các cú pháp nguy hiểm đã biết; skill qua được bộ kiểm KHÔNG có nghĩa là an toàn.</li>
-<li>Cơ chế skill đã được kiểm với Claude Code 2.1.310 trên một máy. Sau khi Claude Code cập nhật, hoặc với tài khoản/bản Claude Code khác, nếu palette báo skill bị tắt (dòng đỏ) thì cứ dùng không có skill cho tới bản ClaudeCAD kế tiếp.</li>
 <li>Máy dùng chung với người không tin cậy: không nên bật skill.</li>
 </ul>
 </div>
@@ -297,14 +356,15 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (Claude đ�
 <p>Đây là nội dung giống hệt trang rủi ro bạn đã xác nhận khi cài:</p>
 <div class="warn">
 <p>Palette cho phép Claude TỰ ĐỘNG dùng mọi công cụ bản vẽ, gồm chạy lệnh AutoCAD và chạy mã Python trên máy này với quyền của bạn, không hỏi lại.</p>
-<p>Chữ trong bản vẽ hoặc tệp đính kèm (ví dụ DWG nhận từ người khác) có thể chứa chỉ dẫn độc khiến Claude chạy mã: đọc, sửa, xóa tệp, đọc thông tin đăng nhập Claude (<code>%USERPROFILE%\.claude\.credentials.json</code>), gửi dữ liệu ra ngoài. Ảnh hưởng kéo dài tới khi bấm "Mới".</p>
+<p>Chữ trong bản vẽ hoặc tệp đính kèm (ví dụ DWG nhận từ người khác) có thể chứa chỉ dẫn độc khiến Claude chạy mã: đọc, sửa, xóa tệp, đọc thông tin đăng nhập Claude (<code>%USERPROFILE%\.claude\.credentials.json</code>), gửi dữ liệu ra ngoài. Ảnh hưởng kéo dài tới khi bấm nút "+" (Hội thoại mới).</p>
+<p>Codex với tài khoản ChatGPT chạy mã JavaScript do AI viết trong một tiến trình riêng (không đọc/ghi tệp, không mạng); mã đó chỉ gọi được công cụ AutoCAD của palette, cùng mức rủi ro như các công cụ đó.</p>
 <p>Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic. Chỉ dùng với bản vẽ và tệp tin cậy; lưu bản vẽ trước khi dùng.</p>
 </div>
 <p>Quy tắc thực hành:</p>
 <ul>
 <li>Chỉ mở bản vẽ và tệp từ người bạn tin cậy hoặc do chính bạn tạo.</li>
 <li>Lưu bản vẽ trước khi dùng palette, để có bản gốc khi cần khôi phục.</li>
-<li>Khi chuyển sang công việc khác, bấm <strong>Mới</strong> để hội thoại không kéo dài ảnh hưởng.</li>
+<li>Khi chuyển sang công việc khác, bấm nút <strong>+</strong> (Hội thoại mới) để hội thoại không kéo dài ảnh hưởng.</li>
 <li>Đọc kỹ kết quả Claude trước khi lưu hoặc gửi bản vẽ đi.</li>
 </ul>
 
@@ -327,11 +387,13 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (Claude đ�
 <tr><td>Phần mềm diệt virus chặn <code>python.exe</code> hoặc <code>claude.exe</code></td><td>Nhờ quản trị viên CNTT kiểm tra cảnh báo của phần mềm diệt virus. Thư mục cài đặt là <code>%LOCALAPPDATA%\cad-mcp</code>.</td></tr>
 <tr><td>Báo thiếu tệp <code>mcp.json</code></td><td>Ghi lại thông báo và liên hệ người hỗ trợ kèm log cài đặt đã được làm sạch (mục 8 phía trên).</td></tr>
 <tr><td>Không đọc được tệp .xls</td><td>Tệp bị hỏng hoặc có mật khẩu. Xem mục 5.</td></tr>
+<tr><td>Dòng Skill báo "&lt;n&gt; skill, &lt;m&gt; lỗi", hoặc có dòng đỏ về skill</td><td>Bấm <strong>Quản lý ▾</strong> → <strong>Kiểm tra skill</strong> để xem lý do từng skill. Sửa hoặc xoá skill lỗi. Xem mục 6.</td></tr>
+<tr><td>Palette không chạy Google (Antigravity) và hiện một thông báo về thư mục làm việc <code>agy-home\work</code></td><td>Làm theo dòng thông báo, xem mục 11. Hoặc dùng Claude/Codex.</td></tr>
 </table>
 <div class="warn"><strong>Log cài đặt</strong> nằm trong thư mục tạm <code>%TEMP%</code> với tên <code>Setup Log*.txt</code>. Log này <strong>chứa tên người dùng Windows và đường dẫn trên máy bạn</strong>. Kiểm tra và xóa các thông tin đó trước khi gửi log cho người khác.</div>
 
 <h3>Nhật ký hiệu năng (perf.jsonl)</h3>
-<p>Mỗi lần hỏi, palette ghi một dòng vào <code>%LOCALAPPDATA%\cad-mcp\logs\perf.jsonl</code>, gồm thời gian từng giai đoạn, loại, kích thước và số trang của tệp đính kèm, model và mức suy nghĩ. Ngoài ra có thể có dòng sự kiện <code>skill_init_bad</code> khi skill tự tắt lúc khởi động.</p>
+<p>Mỗi lần hỏi, palette ghi một dòng vào <code>%LOCALAPPDATA%\cad-mcp\logs\perf.jsonl</code>, gồm thời gian từng giai đoạn, loại, kích thước và số trang của tệp đính kèm, model và mức suy nghĩ. Khi có skill hoặc có lỗi skill, dòng có thêm mục <code>skills</code> gồm các trường đếm <code>n</code>, <code>bad</code>, <code>ch</code>, <code>ms</code>, <code>load_err</code>; mục này không ghi tên skill. <code>ch</code> là số ký tự của khối chỉ mục skill chèn vào prompt (0 khi không có skill).</p>
 <ul>
 <li>Nhật ký <strong>không bao giờ</strong> ghi nội dung câu hỏi, tên tệp, đường dẫn, mã phiên, tài khoản hay email.</li>
 <li>Tệp giới hạn khoảng <strong>1 MB</strong>. Khi đầy, nội dung cũ được chuyển sang <code>perf.1.jsonl</code>.</li>
@@ -348,19 +410,71 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (Claude đ�
 <p>Trong thư mục <strong>Claude AI cho AutoCAD</strong> ở Start Menu cũng có mục <strong>Hướng dẫn sử dụng Claude AI cho AutoCAD</strong>, mở tệp hướng dẫn này.</p>
 <table>
 <tr><th>Bị xóa</th><th>Được giữ lại</th></tr>
-<tr><td>Chương trình đã cài, Python và thư viện đi kèm, bộ phần bổ sung (bundle) trong AutoCAD, shortcut Start Menu, nhật ký hiệu năng trong thư mục <code>logs</code>, và các cài đặt trong registry của ClaudeCad (HKCU\Software\ClaudeCad)</td><td><code>goi_y.txt</code> (gợi ý bạn đã sửa), Claude Code, đăng nhập Claude của bạn</td></tr>
+<tr><td>Chương trình đã cài, Python và thư viện đi kèm, bộ phần bổ sung (bundle) trong AutoCAD, shortcut Start Menu, nhật ký hiệu năng trong thư mục <code>logs</code>, lịch sử hội thoại trong thư mục <code>history</code>, và các cài đặt trong registry của ClaudeCad (HKCU\Software\ClaudeCad)</td><td><code>goi_y.txt</code> (gợi ý bạn đã sửa), Claude Code, đăng nhập Claude của bạn</td></tr>
 </table>
 <p>Claude Code và đăng nhập Claude không bị gỡ khi gỡ palette.</p>
 <p>Gỡ cài đặt giữ lại skill (<code>.claude\skills</code>), bản nháp skill (<code>skill-nhap</code>) và <code>goi_y.txt</code> của bạn trong <code>%LOCALAPPDATA%\cad-mcp</code>. Muốn xoá hẳn thì xoá thư mục đó sau khi gỡ.</p>
 
 <h2 id="muc-10">10. Quản trị viên: cài đặt hàng loạt</h2>
 <p>Lệnh cài im lặng, chạy không hiện hộp thoại:</p>
-<p><code>cad-mcp-setup-3.1.1.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ACCEPTRISK=yes</code></p>
+<p><code>cad-mcp-setup-3.3.2.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ACCEPTRISK=yes</code></p>
 <ul>
 <li><code>/ACCEPTRISK=yes</code> là bắt buộc: khi thiếu, Setup dừng. Thêm vào lệnh nghĩa là người dùng đã đọc mục 7.</li>
 <li>Để Setup cài Claude Code, thêm <code>/MERGETASKS="claudecli"</code>. Không có tham số này thì Setup không tải Claude Code.</li>
+<li>Codex CLI và Antigravity CLI mặc định không được chọn. Để cài im lặng, thêm <code>/TASKS=codexcli</code> hoặc <code>/TASKS=agycli</code>.</li>
 <li>Cài đặt là <strong>theo từng người dùng</strong>, không cần quyền quản trị. Trên máy dùng hồ sơ roaming, mỗi người dùng cần cài riêng.</li>
 </ul>
+
+<h2 id="muc-11">11. Chọn bộ não: Claude, Codex, Google (Antigravity)</h2>
+<p>Palette có ba bộ não. Bản vẽ, công cụ AutoCAD, tệp đính kèm và skill dùng giống nhau cho cả ba; chỉ phần đăng nhập và cách chạy bộ não là khác nhau.</p>
+<table>
+<tr><th>Bộ não</th><th>Tài khoản hoặc key cần có</th><th>Cách đăng nhập</th><th>Ghi chú</th></tr>
+<tr><td>Claude (mặc định)</td><td>Tài khoản Claude hoặc API key</td><td>Xem mục 3</td><td>Claude Code do Setup cài, hoặc cài thủ công (mục 2, bước 7).</td></tr>
+<tr><td>Codex</td><td>Tài khoản ChatGPT hoặc API key OpenAI</td><td>Khi đang chọn Codex: <strong>Quản lý ▾</strong> → <strong>Đăng nhập Codex…</strong>, hoặc gõ <code>/login</code> trong ô nhập. Tài khoản ChatGPT: trình duyệt mở ra, bạn tự đăng nhập bằng tài khoản ChatGPT; cửa sổ console đăng nhập chạy song song, xong cửa sổ tự đóng. API key: trong <strong>Cài đặt</strong> → <strong>Đăng nhập</strong> chọn <strong>API key OpenAI</strong>, dán key rồi bấm <strong>Dán &amp; lưu</strong> hoặc <strong>Lưu</strong>. Ở chế độ API key, <code>/login</code> chỉ nhắc chọn lại chế độ. Kiểm tra trạng thái: <strong>Quản lý ▾</strong> → <strong>Kiểm tra đăng nhập</strong>.</td><td>Mỗi tin nhắn chạy một tiến trình và nối tiếp hội thoại. Codex không nhận PDF trực tiếp, nên PDF được đọc bằng công cụ <code>read_pdf</code> của MCP-CAD (chữ và ảnh trang).</td></tr>
+<tr><td>Google (Antigravity)</td><td>Tài khoản Google AI Pro hoặc Ultra (gói cá nhân)</td><td>Gõ <code>/login</code>: palette đăng nhập ngầm, không có cửa sổ console và không phải dán mã. Trình duyệt mở ra, bạn tự đăng nhập bằng tài khoản Google. Nếu máy đã đăng nhập Antigravity IDE trên cùng tài khoản Windows thì không cần làm gì. Gõ <code>/login code</code> nếu Google vẫn đòi mã (xem bên dưới).</td><td>Chỉ dùng tài khoản, không có API key. Xem các mục bên dưới.</td></tr>
+</table>
+
+<h3>Đổi bộ não</h3>
+<p>Chọn bộ não trong <strong>Cài đặt</strong> (khung mở rộng trên palette), ở combo <strong>Nhà cung cấp</strong>: <strong>Claude</strong>, <strong>Codex</strong> hoặc <strong>Google</strong>. "Google" chính là Antigravity. Đổi nhà cung cấp thì hội thoại mới bắt đầu.</p>
+
+<h3>Google (Antigravity)</h3>
+<ul>
+<li>Đăng nhập dùng chung với Antigravity IDE và Antigravity CLI đang cài trên tài khoản Windows này. Gõ <code>/login</code> trong palette sẽ đổi luôn tài khoản Antigravity đang dùng trên máy.</li>
+<li><strong>Đăng nhập Google</strong>: gõ <code>/login</code>. Thời gian chờ tối đa là 5 phút; sau đó đăng nhập tự huỷ. Gõ <code>/login</code> lần nữa để huỷ ngay.</li>
+<li><strong>Nếu Google vẫn đòi mã</strong>: palette báo "Antigravity đòi dán mã cho lần đăng nhập này". Gõ <code>/login code</code> để mở cửa sổ console (cách thủ công): trình duyệt mở trang Google; đăng nhập xong, chép mã trên trang vào cửa sổ đen rồi nhấn Enter.</li>
+<li><strong>Đăng xuất Google</strong>: gõ <code>/logout</code>. Palette hỏi xác nhận. Đăng xuất làm Antigravity IDE trên tài khoản Windows này cũng bị đăng xuất. Sau khi đăng xuất, gõ <code>/login</code> để đăng nhập lại.</li>
+<li>Không gửi ảnh chụp màn hình có mã đăng nhập hoặc liên kết đăng nhập.</li>
+<li>Google chỉ dùng tài khoản. Nếu trước đó bạn dùng API key Gemini, palette 3.3.1 chuyển sang tài khoản khi mở lần đầu và hiện ghi chú "Google giờ chỉ dùng tài khoản (Antigravity): gõ /login."</li>
+<li>Khi chọn Google, Cài đặt hiện một dòng cảnh báo cố định về điều khoản.</li>
+</ul>
+<div class="warn"><strong>Cảnh báo điều khoản.</strong> Google có thể khoá tài khoản khi dùng Antigravity qua phần mềm khác (điều khoản §6 của Antigravity).</div>
+
+<h3>Palette không khởi động Antigravity</h3>
+<p>Palette chỉ từ chối chạy Google trong các trường hợp dưới đây. Thông báo hiện đúng như trong ngoặc kép.</p>
+<ul>
+<li>"Thư mục &lt;d&gt; nằm trong repo git &lt;R&gt; và có cấu hình agent (&lt;tên&gt;): Antigravity sẽ nạp và chạy nó. Palette không chạy Google khi có cấu hình này: chuyển hoặc đổi tên mục đó, hoặc dùng Claude/Codex." Cách xử lý: chuyển hoặc đổi tên mục &lt;tên&gt; trong thư mục đó.</li>
+<li>"Thư mục làm việc của Google có tệp lạ: xoá tệp trong agy-home\work." Cách xử lý: xoá các tệp trong <code>%LOCALAPPDATA%\cad-mcp\agy-home\work</code>.</li>
+<li>"Đường dẫn của agy-home\work đi qua một liên kết thư mục (&lt;d&gt;): palette không chạy Google. Dùng Claude/Codex hoặc đặt lại thư mục cài." Cách xử lý: đặt lại thư mục cài không qua liên kết, hoặc dùng Claude/Codex.</li>
+<li>"Không kiểm được thư mục làm việc của Google (agy-home\work): palette không chạy Google. Dùng Claude/Codex." Cách xử lý: dùng Claude/Codex.</li>
+<li>"Máy có cấu hình Antigravity cấp máy (%ProgramData%\Antigravity). Palette không chạy Google khi có tệp này: nhờ quản trị xoá, hoặc dùng Claude/Codex." Cách xử lý: nhờ quản trị viên CNTT xoá tệp đó, hoặc dùng Claude/Codex.</li>
+<li>"Không xác định được thư mục %ProgramData%: không kiểm được cấu hình Antigravity cấp máy." Cách xử lý: dùng Claude/Codex.</li>
+</ul>
+<p>Thư mục <code>.agents</code> nằm trong thư mục cá nhân (<code>%USERPROFILE%</code>) không gây lỗi khi cài đặt bình thường.</p>
+
+<h3>Giới hạn khi chạy Google (Antigravity)</h3>
+<div class="warn">
+<p>Antigravity có sẵn một số công cụ riêng (tìm trên web, tạo subagent, tạo lịch…) mà palette không gỡ được. Palette từ chối mọi quyền ngoài công cụ AutoCAD và tự dừng khi thấy công cụ lạ. Tuy vậy, một công cụ không hỏi quyền có thể đã chạy xong trước khi bị dừng.</p>
+</div>
+
+<h3>Palette khoá gì cho từng bộ não</h3>
+<ul>
+<li><strong>Claude</strong>: Claude tự chạy công cụ AutoCAD và mã Python trên máy, không hỏi lại (xem mục 7).</li>
+<li><strong>Codex</strong>: chạy ở chế độ chỉ đọc (sandbox read-only) và tắt shell. Mọi việc trong AutoCAD đi qua công cụ MCP-CAD. PDF được đọc bằng công cụ <code>read_pdf</code> (chữ và ảnh trang), tối đa 4 trang mỗi lần gọi.</li>
+<li><strong>Google (Antigravity)</strong>: palette từ chối mọi công cụ sẵn có của Antigravity (chạy lệnh, sửa tệp); nếu Google cố dùng thì lượt đó bị dừng. Mọi việc trong AutoCAD đi qua công cụ MCP-CAD. PDF đính kèm được gửi thẳng cho Google trong tin nhắn, không qua <code>read_pdf</code>. Xem khung "Giới hạn khi chạy Google" ở dưới.</li>
+</ul>
+
+<h3>An toàn</h3>
+<p>Quy tắc ở mục 7 áp dụng cho cả ba bộ não.</p>
 
 </body>
 </html>

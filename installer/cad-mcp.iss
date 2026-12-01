@@ -46,11 +46,15 @@ Name: "vi"; MessagesFile: "Vietnamese.isl"
 
 [Tasks]
 Name: "claudecli"; Description: "Cài Claude Code (tải claude.exe từ downloads.claude.ai, chỉ chạy nếu chữ ký là Anthropic, PBC)"; Check: NeedClaudeCli
+; Q4: Codex/Gemini bỏ chọn mặc định (mỗi nhà cung cấp là một nơi nhận dữ liệu khác). Hash/chữ ký ghim trong ai-cli.ps1, kiểm TRƯỚC khi giải nén/chạy
+Name: "codexcli"; Description: "Cài Codex CLI (OpenAI; tải ~215 MB gồm codex.exe + host Code Mode, kiểm SHA-256 + chữ ký OpenAI trước khi chạy)"; Flags: unchecked
+Name: "agycli"; Description: "Cài Antigravity CLI (Google; ~236 MB; kiểm SHA-512 + chữ ký Google LLC)"; Flags: unchecked
 
 [Files]
 Source: "{#Stage}\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Stage}\bundle\*"; DestDir: "{code:BundleDir}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Stage}\setup\claude-cli.ps1"; Flags: dontcopy
+Source: "{#Stage}\setup\ai-cli.ps1"; Flags: dontcopy
 
 [InstallDelete]
 ; lối tắt cũ của 3.0.0 (tên đã đổi)
@@ -58,6 +62,10 @@ Type: files; Name: "{autoprograms}\Claude AI cho AutoCAD\Hướng dẫn sử d�
 Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\vendor"
 Type: files; Name: "{code:BundleDir}\Contents\ClaudePalette.dll"
+; 3.3.0: Gemini CLI + Node bị thay bằng Antigravity (agy). gemini-home chứa oauth_creds.json (refresh token) của Gemini CLI cũ: BẮT BUỘC xoá
+Type: filesandordirs; Name: "{app}\cli\node"
+Type: filesandordirs; Name: "{app}\cli\gemini"
+Type: filesandordirs; Name: "{app}\gemini-home"
 
 [UninstallDelete]
 ; KHÔNG filesandordirs trên {app}. goi_y.txt được GIỮ (Q3) -> {app} còn lại nếu có goi_y.txt
@@ -66,6 +74,13 @@ Type: filesandordirs; Name: "{app}\vendor"
 Type: filesandordirs; Name: "{app}\__pycache__"
 Type: files; Name: "{app}\mcp.json"
 Type: filesandordirs; Name: "{app}\logs"
+Type: filesandordirs; Name: "{app}\history"
+; Codex/Google: CLI cài bởi Setup + home RIÊNG của palette (auth.json của Codex; agy-home chứa cuộc trò chuyện + log) bị xoá khi gỡ
+Type: filesandordirs; Name: "{app}\cli"
+Type: filesandordirs; Name: "{app}\codex-home"
+Type: filesandordirs; Name: "{app}\gemini-home"
+Type: filesandordirs; Name: "{app}\agy-home"
+Type: filesandordirs; Name: "{app}\cli\agy"
 Type: dirifempty; Name: "{app}"
 Type: dirifempty; Name: "{autoprograms}\Claude AI cho AutoCAD"
 
@@ -79,6 +94,7 @@ Name: "{autoprograms}\Claude AI cho AutoCAD\Hướng dẫn sử dụng Claude AI
 
 [Run]
 Filename: "{code:VerifiedClaudeExe}"; Parameters: "auth login"; Description: "Đăng nhập Claude ngay (mở cửa sổ đăng nhập)"; Flags: postinstall nowait skipifsilent; Check: OfferLogin
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{tmp}\ai-cli.ps1"" -Mode login-codex -Dest ""{app}\cli"""; Description: "Đăng nhập ChatGPT cho Codex (mở cửa sổ đăng nhập, tối đa 10 phút)"; Flags: postinstall waituntilterminated skipifsilent; Check: OfferCodexLogin
 Filename: "{app}\docs\HDSD.html"; Description: "Mở Hướng dẫn sử dụng"; Flags: postinstall shellexec nowait skipifsilent
 
 [Code]
@@ -86,6 +102,8 @@ var
   VerifiedClaude: String;   { claude.exe đã kiểm chữ ký Anthropic ở ssPostInstall; '' = không có }
   LoggedIn: Boolean;        { kết quả -Mode status (mã 0) chạy 1 lần ở cuối ssPostInstall; timeout/lỗi = False }
   CliExtracted: Boolean;
+  AiExtracted: Boolean;
+  CodexNeedsLogin: Boolean; { codex.exe vừa cài và chưa đăng nhập (ai-cli.ps1 -Mode status-codex mã 1) }
   RiskPage: TWizardPage;
   RiskCheck: TNewCheckBox;
 
@@ -196,6 +214,12 @@ begin
   Result := ListHas(ExpandConstant('{param:TASKS|}'), 'claudecli') or ListHas(ExpandConstant('{param:MERGETASKS|}'), 'claudecli');
 end;
 
+{ cùng luật SEC-1 cho codexcli / agycli: im lặng chỉ tải khi /TASKS hoặc /MERGETASKS ghi rõ tên }
+function SilentWants(Task: String): Boolean;
+begin
+  Result := ListHas(ExpandConstant('{param:TASKS|}'), Task) or ListHas(ExpandConstant('{param:MERGETASKS|}'), Task);
+end;
+
 function PsExe: String;
 begin
   Result := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
@@ -210,6 +234,27 @@ begin
   end;
   Result := ExecAndLogOutput(PsExe, '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
     ExpandConstant('{tmp}\claude-cli.ps1') + '" ' + Params, '', SW_HIDE, ewWaitUntilTerminated, Rc, nil);
+end;
+
+{ ai-cli.ps1: nguồn cục bộ -Source CHỈ khi /TESTROOT (bản cài thử) và /AISOURCE=<thư mục tuyệt đối không có dấu ngoặc kép>; bản cài thật luôn tải từ mạng }
+function AiSourceArg: String;
+var
+  S: String;
+begin
+  Result := '';
+  S := ExpandConstant('{param:AISOURCE|}');
+  if IsTest and (S <> '') and IsDriveAbs(S) and (Pos('"', S) = 0) then Result := ' -Source "' + RemoveBackslash(S) + '"';
+end;
+
+function RunAiScript(Params: String; var Rc: Integer): Boolean;
+begin
+  if not AiExtracted then
+  begin
+    ExtractTemporaryFile('ai-cli.ps1');
+    AiExtracted := True;
+  end;
+  Result := ExecAndLogOutput(PsExe, '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+    ExpandConstant('{tmp}\ai-cli.ps1') + '" ' + Params, '', SW_HIDE, ewWaitUntilTerminated, Rc, nil);
 end;
 
 function HasBadQuote(S: String): Boolean;
@@ -289,7 +334,11 @@ begin
     'Palette cho phép Claude TỰ ĐỘNG dùng mọi công cụ bản vẽ, gồm chạy lệnh AutoCAD và chạy mã Python trên máy này với quyền của bạn, không hỏi lại.' + #13#10#13#10 +
     'Chữ trong bản vẽ hoặc tệp đính kèm (ví dụ DWG nhận từ người khác) có thể chứa chỉ dẫn độc khiến Claude chạy mã: đọc, sửa, xoá tệp, ' +
     'đọc thông tin đăng nhập Claude (%USERPROFILE%\.claude\.credentials.json), gửi dữ liệu ra ngoài. Ảnh hưởng kéo dài tới khi bấm "Mới".' + #13#10#13#10 +
-    'Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic.' + #13#10#13#10 +
+    'Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới nhà cung cấp AI bạn chọn trong palette: Claude -> Anthropic; Codex -> OpenAI; Google -> Google (Antigravity). ' +
+    'Mỗi nơi có điều khoản dữ liệu riêng; Codex và Antigravity (Google) chỉ được cài khi bạn chọn ở bước "Chọn tác vụ" và bị bỏ chọn mặc định.' + #13#10#13#10 +
+    'Codex với tài khoản ChatGPT chạy mã JavaScript do AI viết trong một tiến trình riêng (không đọc/ghi tệp, không mạng); mã đó chỉ gọi được công cụ AutoCAD của palette, cùng mức rủi ro như các công cụ đó.' + #13#10#13#10 +
+    'Thông tin đăng nhập nằm ở tệp riêng cho từng nhà cung cấp: Claude: %USERPROFILE%\.claude\.credentials.json; Codex: <thư mục cài>\codex-home\auth.json; ' +
+    'Google (Antigravity): đăng nhập nằm trong Windows Credential Manager của tài khoản Windows này, DÙNG CHUNG với Antigravity IDE/CLI của bạn; cuộc trò chuyện + nhật ký ở <thư mục cài>\agy-home. Chữ trong bản vẽ độc có thể khiến AI đọc các tệp này hoặc token Antigravity; thư mục riêng của Codex/Google bị khoá chỉ cho tài khoản của bạn và bị xoá khi gỡ cài đặt. Google có thể khoá tài khoản khi dùng Antigravity qua phần mềm khác (điều khoản Antigravity §6).' + #13#10#13#10 +
     'Chỉ dùng với bản vẽ và tệp tin cậy; lưu bản vẽ trước khi dùng.';
 end;
 
@@ -425,6 +474,38 @@ begin
     RaiseException('Không ghi được ' + App + '\mcp.json');
 end;
 
+{ Codex/Google: ai-cli.ps1 kiểm byte + hash + chữ ký TRƯỚC khi giải nén/chạy; lỗi chỉ ghi nhật ký (palette vẫn dùng được với Claude). Chạy cả ở bản cài thử (với -Source) }
+procedure InstallAiClis;
+var
+  Rc: Integer;
+  Dst, Exe: String;
+begin
+  Dst := Norm(ExpandConstant('{app}')) + '\cli';
+  if WizardIsTaskSelected('codexcli') and ((not WizardSilent) or SilentWants('codexcli')) then
+  begin
+    WizardForm.StatusLabel.Caption := 'Đang tải Codex CLI (OpenAI) và kiểm hash + chữ ký...';
+    if not RunAiScript('-Mode install-codex -Dest "' + Dst + '"' + AiSourceArg, Rc) or (Rc <> 0) then
+      Log('Cai Codex CLI khong thanh cong, ma ' + IntToStr(Rc))
+    else
+    begin
+      Exe := Dst + '\codex\codex.exe';
+      { ma 1 = chua dang nhap (ma 0 da dang nhap, 2 het gio/loi -> khong ep dang nhap) }
+      CodexNeedsLogin := (not IsTest) and RunAiScript('-Mode status-codex -Path "' + Exe + '"', Rc) and (Rc = 1);
+    end;
+  end;
+  if WizardIsTaskSelected('agycli') and ((not WizardSilent) or SilentWants('agycli')) then
+  begin
+    WizardForm.StatusLabel.Caption := 'Đang tải Antigravity CLI (Google) và kiểm hash + chữ ký...';
+    if not RunAiScript('-Mode install-agy -Dest "' + Dst + '"' + AiSourceArg, Rc) or (Rc <> 0) then
+      Log('Cai Antigravity CLI khong thanh cong, ma ' + IntToStr(Rc));
+  end;
+end;
+
+function OfferCodexLogin: Boolean;
+begin
+  Result := CodexNeedsLogin and not IsTest;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Exe, S: String;
@@ -432,6 +513,7 @@ var
 begin
   if CurStep <> ssPostInstall then Exit;
   WriteMcpJson;
+  InstallAiClis;
   if IsTest then Exit;
   if WizardIsTaskSelected('claudecli') and ((not WizardSilent) or SilentWantsClaude) then
   begin

@@ -276,24 +276,38 @@ for i, desc in enumerate(("Dùng khi: vẽ cửa", "[danh sách] x", "# không p
     check(f"YAML mô tả {desc!r}: đúng json.dumps(ensure_ascii=False)", lines[2] == "description: " + json.dumps(desc, ensure_ascii=False), lines[2])
     check(f"YAML mô tả {desc!r}: giải mã ra đúng nguyên văn", lines[2].startswith("description: \"") and json.loads(lines[2][len("description: "):]) == desc, lines[2])
 
-# --- lỗi giữa chừng (overwrite=False): thư mục con do lần gọi này tạo bị xoá; thư mục đã có thì giữ ---
+# --- lỗi giữa chừng (overwrite=False): thư mục con do lần gọi này tạo bị xoá; thư mục đã có thì giữ (3.3.0: ghi tệp tạm rồi os.rename) ---
 base, drafts = fresh()
-real_open = open
 
 
-def boom(p, *a, **k):
-    if str(p).endswith("SKILL.md"):
-        raise PermissionError("giả lập")
-    return real_open(p, *a, **k)
+def boom(a, b):
+    raise PermissionError("giả lập")
 
 
-with mock.patch("builtins.open", boom):
-    check("mở tệp lỗi: báo lỗi", raised(lambda: call(drafts, "loi-1"), "giả lập"))
-check("mở tệp lỗi: thư mục con rỗng do lần gọi này tạo bị xoá", not os.path.exists(os.path.join(drafts, "loi-1")), os.listdir(drafts))
+with mock.patch.object(os, "rename", boom):
+    check("đổi tên lỗi: báo lỗi", raised(lambda: call(drafts, "loi-1"), "giả lập"))
+check("đổi tên lỗi: thư mục con rỗng do lần gọi này tạo bị xoá", not os.path.exists(os.path.join(drafts, "loi-1")), os.path.isdir(drafts))
 call(drafts, "con-lai", "d", "b")
-with mock.patch("builtins.open", boom):
-    check("mở lỗi trên thư mục đã có: báo lỗi", raised(lambda: call(drafts, "con-lai", "x", "y"), "giả lập"))
+with mock.patch.object(os, "rename", boom):
+    check("đổi tên lỗi trên thư mục đã có: báo lỗi", raised(lambda: call(drafts, "con-lai", "x", "y"), "giả lập"))
 check("thư mục đã có SKILL.md: không bị xoá khi lần gọi khác lỗi", os.path.isfile(os.path.join(drafts, "con-lai", "SKILL.md")))
+
+# --- --emit <dir>: bản nháp biên đã được nhận + emit.json (mô tả gốc), để AttachTests.exe (C#) đọc lại bằng SkillProblem / FrontValue (spec §12.1) ---
+EDGE = ['nói "xin chào" nhé', "đường C:\\a\\b", "kết thúc bằng \\", '"đầu ngoặc"', "it's", "Dùng khi: vẽ", "# không phải chú thích", "[danh sách] x",
+        "a: b #c {d} &e *f |g >h 'i' %j @k `l`", "d" * 1024, "tiếng Việt ưu tiên", '\\"', '\\\\"']
+if len(sys.argv) >= 3 and sys.argv[1] == "--emit":
+    out = sys.argv[2]
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    dd = os.path.join(out, "skill-nhap")
+    em = {}
+    for i, d in enumerate(EDGE):
+        nm = "bien-%02d" % i
+        call(dd, nm, d, "thân\n")
+        em[nm] = d
+    json.dump(em, open(os.path.join(out, "emit.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    print("emit: %d bản nháp -> %s" % (len(em), out))
+    sys.exit(0)
 
 for t in TMPS:
     shutil.rmtree(t, ignore_errors=True)

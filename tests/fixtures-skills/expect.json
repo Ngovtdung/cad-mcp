@@ -1,0 +1,77 @@
+{
+ "plain.md": {
+  "ok": true,
+  "desc": "Mô tả thường",
+  "body_sha256": "8d3d06517612d9082d22924c3bc70cac88c8936747c72c72ad2aaca2d4f6f335"
+ },
+ "dq-quote.md": {
+  "ok": true,
+  "desc": "nói \"xin chào\" nhé",
+  "body_sha256": "0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f"
+ },
+ "dq-backslash.md": {
+  "ok": true,
+  "desc": "đường C:\\a\\b\\",
+  "body_sha256": "0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f"
+ },
+ "sq.md": {
+  "ok": true,
+  "desc": "it's ok",
+  "body_sha256": "0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f"
+ },
+ "noclose.md": {
+  "ok": false,
+  "desc": null,
+  "body_sha256": null
+ },
+ "nofront.md": {
+  "ok": true,
+  "desc": null,
+  "body_sha256": "a948ee831f53e9a075f4733c3bbb95d18302bb57f53b064145996af3ac382c53"
+ },
+ "leading-blank.md": {
+  "ok": true,
+  "desc": "d",
+  "body_sha256": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+ },
+ "crlf.md": {
+  "ok": true,
+  "desc": "d",
+  "body_sha256": "09834d488008f5f1ef589a2d7cedc52425bee9dd23b2212e4c1d673c5cbb54e4"
+ },
+ "bom.md": {
+  "ok": true,
+  "desc": "d",
+  "body_sha256": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+ },
+ "empty-desc.md": {
+  "ok": true,
+  "desc": "",
+  "body_sha256": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+ },
+ "empty-quoted.md": {
+  "ok": true,
+  "desc": "",
+  "body_sha256": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+ },
+ "colon.md": {
+  "ok": true,
+  "desc": "Dùng khi: vẽ khung",
+  "body_sha256": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+ },
+ "trailing-space-delims.md": {
+  "ok": true,
+  "desc": "d",
+  "body_sha256": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+ },
+ "close-last-line.md": {
+  "ok": true,
+  "desc": "d",
+  "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "no-desc.md": {
+  "ok": true,
+  "desc": null,
+  "body_sha256": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+ }
+}
