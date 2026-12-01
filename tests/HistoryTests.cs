@@ -57,6 +57,8 @@ static partial class AttachTests
         HGuard("H12 b1 Save As rồi xoá bản gốc", HSaveAsDeleteTests);
         HGuard("H9 trích tin cũ", HRecapTests);
         HGuard("H10 Redact", HRedactTests);
+        HGuard("H13 OpenWithRam", HOpenRamTests);
+        HGuard("H14 perf hist + Init why", HPerfInitTests);
     }
 
     // ---------- test 1: Key ----------
@@ -323,12 +325,14 @@ static partial class AttachTests
 
             // D2: Init tạo <Home>\history khoá ACL; junction -> null (tắt lịch sử cả phiên)
             string home = Path.Combine(dir, "home");
-            string hd = History.Init(home);
-            Check("H5: Init tạo thư mục history", hd != null && Directory.Exists(hd) && hd.EndsWith("history"), hd);
+            string iwhy;
+            string hd = History.Init(home, out iwhy);
+            Check("H5: Init tạo thư mục history", hd != null && Directory.Exists(hd) && hd.EndsWith("history") && iwhy == null, hd);
             string home2 = Path.Combine(dir, "home2"), real = Path.Combine(dir, "real");
             Directory.CreateDirectory(home2); Directory.CreateDirectory(real);
             Junction(Path.Combine(home2, "history"), real);
-            Eq("H5: history là junction -> Init null", History.Init(home2), null);
+            Eq("H5: history là junction -> Init null", History.Init(home2, out iwhy), null);
+            Check("H5 (3.2): Init lỗi -> why có chữ (ex.Message)", !string.IsNullOrEmpty(iwhy), iwhy);
             PWipe(dir, "home2\\history");
         }
         finally { PWipe(dir); }
@@ -914,5 +918,85 @@ static partial class AttachTests
         foreach (string n in neg) Eq("Redact S7: không che nhầm '" + (n.Length > 20 ? n.Substring(0, 20) : n).Replace("\n", " ") + "'", Attach.Redact(n), n);
         Eq("Redact: sk-ant vẫn che như cũ", Attach.Redact("sk-ant-api03-AAAAAAAAAAAA"), "sk-ant-…(đã ẩn)");
         Eq("Redact: email vẫn che như cũ", Attach.Redact("a@b.vn"), "…@…(đã ẩn)");
+    }
+
+    // ---------- H13 (spec-332-history-net 3.1, 3.5): ghi dồn RAM (bản vẽ chưa lưu -> đã lưu) ----------
+    static void HOpenRamTests()
+    {
+        string dir = HTmp();
+        try
+        {
+            // (a) thư mục rỗng + RAM [u,a] -> tệp có c,u,a
+            string ka = HKey();
+            int conv = 1;
+            var ramA = new List<HRec> { HR("u", 1, "xin chào"), HR("a", 1, "ok") };
+            using (var h = History.OpenWithRam(dir, ka, ramA, ref conv))
+            {
+                Check("H13a: mở được tay ghi", h != null, null);
+                var l = History.Load(dir, ka);
+                Eq("H13a: tệp có 3 bản ghi (c,u,a)", l.All.Count, 3);
+                Check("H13a: thứ tự c,u,a, cùng hội thoại 1", l.All.Count == 3 && l.All[0].T == "c" && l.All[1].T == "u" && l.All[2].T == "a" && l.All.All(r => r.C == 1), null);
+                Eq("H13a: conv giữ nguyên", conv, 1);
+            }
+            // ghi dồn đi qua Format -> Redact (không đường tắt)
+            string kr = HKey();
+            string secret = "ghp_" + new string('A', 36);
+            conv = 1;
+            using (var h = History.OpenWithRam(dir, kr, new List<HRec> { HR("u", 1, "khoá " + secret) }, ref conv)) { }
+            string dr = HDisk(dir, kr);
+            Check("H13a: RAM được Redact khi ghi dồn", !dr.Contains(secret) && dr.Contains("(đã ẩn)"), dr);
+
+            // (b) tệp đã có hội thoại 1..2 -> RAM thành c=3, cũ nguyên vẹn
+            string kb = HKey();
+            HWrite(dir, kb, HR("c", 1, null), HR("u", 1, "cũ 1"), HR("c", 2, null), HR("u", 2, "cũ 2"));
+            string before = HDisk(dir, kb);
+            conv = 1;
+            var ramB = new List<HRec> { HR("u", 1, "mới"), HR("a", 1, "đáp") };
+            using (var h = History.OpenWithRam(dir, kb, ramB, ref conv))
+            {
+                Check("H13b: mở được", h != null, null);
+                var l = History.Load(dir, kb);
+                Eq("H13b: conv = Cur + 1", conv, 3);
+                Eq("H13b: 7 bản ghi (4 cũ + c,u,a)", l.All.Count, 7);
+                Check("H13b: hội thoại 1..2 nguyên vẹn", HDisk(dir, kb).StartsWith(before), null);
+                Check("H13b: bản ghi RAM là c=3", l.All.Skip(4).All(r => r.C == 3) && l.All[4].T == "c", null);
+                Eq("H13b: hiện tại = 3", l.Cur, 3);
+            }
+            // (b2) RAM nhiều hội thoại (Mới giữa chừng) không bị trộn
+            string kb2 = HKey();
+            HWrite(dir, kb2, HR("c", 1, null), HR("u", 1, "cũ"));
+            conv = 2;
+            var ramB2 = new List<HRec> { HR("u", 1, "x"), HR("c", 2, null), HR("u", 2, "y") };
+            using (var h = History.OpenWithRam(dir, kb2, ramB2, ref conv))
+            {
+                var l = History.Load(dir, kb2);
+                Check("H13b2: RAM 2 hội thoại -> c=2 và c=3, conv = 3", conv == 3 && l.Cur == 3 && l.All.Count(r => r.C == 2) == 2 && l.All.Count(r => r.C == 3) == 2, "conv=" + conv + " cur=" + l.Cur);
+            }
+
+            // (c) tệp đang bị tay ghi khác giữ -> null, tệp không đổi byte
+            string kc = HKey();
+            HWrite(dir, kc, HR("c", 1, null), HR("u", 1, "cũ"));
+            using (var holder = new History(dir, kc))
+            {
+                Check("H13c: bên giữ mở được", holder.Open(), null);
+                byte[] b0 = HBytes(HPath(dir, kc));
+                conv = 1;
+                var h = History.OpenWithRam(dir, kc, new List<HRec> { HR("u", 1, "chen") }, ref conv);
+                Check("H13c: tệp bị giữ -> null", h == null, null);
+                Check("H13c: tệp không đổi byte", HBytes(HPath(dir, kc)).SequenceEqual(b0), null);
+                Check("H13c: LastOpenBusy (vi phạm chia sẻ)", History.LastOpenBusy, History.LastOpenError);
+                if (h != null) h.Dispose();
+            }
+        }
+        finally { PWipe(dir); }
+    }
+
+    // ---------- H14 (3.2): trường "hist" trong perf + Init why + Key dấu ':' ----------
+    static void HPerfInitTests()
+    {
+        Check("H14: perf không đặt Hist -> không có khoá hist", new TurnPerf().ToJson().IndexOf("\"hist\"", StringComparison.Ordinal) < 0, null);
+        foreach (string m in new[] { "file", "ram", "ro", "off" })
+            Check("H14: perf hist=" + m, new TurnPerf { Hist = m }.ToJson().Contains("\"hist\":\"" + m + "\""), null);
+        Check("H14: perf hist lạ -> other (chỉ mã, không chữ)", new TurnPerf { Hist = @"C:\x\a.dwg" }.ToJson().Contains("\"hist\":\"other\""), null);
     }
 }

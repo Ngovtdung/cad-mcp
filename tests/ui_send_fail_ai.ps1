@@ -1027,6 +1027,8 @@ try {
   $r = Fire $manage ([Windows.UIElement]::MouseLeftButtonUpEvent)
   Check 'T1: bam "Quan ly" (MouseLeftButtonUp that) khong nem ngoai le (dung cau Separator neu do) va Dispatcher khong thay loi' ($null -eq $r -and $null -eq $script:dErr) ("$r | $script:dErr")
   Check 'T1: SkillMenu mo (IsOpen)' ((F 'skillMenu').IsOpen)
+  function CB($m) { $r = $m.CustomPopupPlacementCallback.Invoke((New-Object Windows.Size 300, 100), (New-Object Windows.Size 80, 20), (New-Object Windows.Point 0, 0)); "$($r[0].Point.X),$($r[0].Point.Y)" }   # callback neo menu: popup 300x100, nut 80x20
+  Check 'UI-1: SkillMenu (Quan ly, o tren palette) gan vao SkillManage, Placement = Custom, callback canh mep PHAI nut va mo XUONG (-220,20), MaxWidth <= be rong palette' (((F 'skillMenu').PlacementTarget -eq $manage) -and (F 'skillMenu').Placement -eq [Windows.Controls.Primitives.PlacementMode]::Custom -and (CB (F 'skillMenu')) -eq '-220,20' -and (F 'skillMenu').MaxWidth -le (F 'Page').ActualWidth) ("target=" + (F 'skillMenu').PlacementTarget + " placement=" + (F 'skillMenu').Placement + " cb=" + (CB (F 'skillMenu')) + " maxw=" + (F 'skillMenu').MaxWidth)
   Check 'T1: co hoi thoai cu -> muc "Hoi thoai cu" bat (IsEnabled), khong co muc con' ($mo.IsEnabled -and $mo.Items.Count -eq 0)
   Check 'T1: khong co dong "Loi palette" trong chat (Guard khong nuot loi that: thieu sua goc thi van DO)' ((AllChat) -notlike '*Lỗi palette*') (AllChat)
   $ol = @(M 'OldConvs' @())
@@ -1035,6 +1037,7 @@ try {
   WaitFor { $o = FO 'oldMenu'; $o -and $o.IsOpen } 3
   $om = FO 'oldMenu'
   Check 'T1: bam "Hoi thoai cu..." -> oldMenu (ContextMenu phang) mo, 1 muc, tieu de khop dinh dang D14' ($null -eq $r -and $om -and $om.IsOpen -and $om.Items.Count -eq 1 -and (Txt $om.Items[0].Header) -match '^\d\d/\d\d \d\d:\d\d · xem-mot · \d+ tin$') ("$r | " + $(if ($om) { "open=$($om.IsOpen) n=$($om.Items.Count)" } else { 'oldMenu=null' }))
+  Check 'UI-1: oldMenu mo tu muc "Hoi thoai cu" cua Quan ly: PlacementTarget = SkillManage, Placement = Custom, callback -> -220,20 (mo xuong), MaxWidth <= be rong palette' ($om -and $om.PlacementTarget -eq $manage -and $om.Placement -eq [Windows.Controls.Primitives.PlacementMode]::Custom -and (CB $om) -eq '-220,20' -and $om.MaxWidth -le (F 'Page').ActualWidth) $(if ($om) { "target=$($om.PlacementTarget) placement=$($om.Placement) cb=$(CB $om)" })
   $sid0 = Sid; $conv0 = F 'histConv'; $len0 = FLen $dv.n; $pr0 = @(LogL | Where-Object { $_ -like 'PROMPT|*' }).Count; $n0 = @(HRecs $dv.n).Count
   $d0 = Dim07
   if ($om -and $om.Items.Count -gt 0) { $r = Fire $om.Items[0] ([Windows.Controls.MenuItem]::ClickEvent) }
@@ -1050,6 +1053,8 @@ try {
     $r = Fire $hb ([Windows.Controls.Primitives.ButtonBase]::ClickEvent)
     $om2 = FO 'oldMenu'
     Check 'T2: co hoi thoai cu -> bam nut icon: oldMenu mo, 1 muc, PlacementTarget = HistBtn' ($null -eq $r -and $om2 -and $om2.IsOpen -and $om2.Items.Count -eq 1 -and $om2.PlacementTarget -eq $hb) ("$r | " + $(if ($om2) { "open=$($om2.IsOpen) n=$($om2.Items.Count)" } else { 'oldMenu=null' }))
+    Check 'UI-1: oldMenu mo tu HistBtn (hang nut duoi palette): Placement = Custom, PlacementTarget = HistBtn, callback canh mep PHAI nut va mo LEN (popup 300x100, nut 80x20 -> -220,-100), MaxWidth <= be rong palette' ($om2 -and $om2.PlacementTarget -eq $hb -and $om2.Placement -eq [Windows.Controls.Primitives.PlacementMode]::Custom -and (CB $om2) -eq '-220,-100' -and $om2.MaxWidth -le (F 'Page').ActualWidth) $(if ($om2) { "placement=$($om2.Placement) cb=$(CB $om2) maxw=$($om2.MaxWidth) page=$((F 'Page').ActualWidth)" })
+    Check 'UI-1: muc hoi thoai cu dung TextTrimming = CharacterEllipsis + ToolTip day du (chu dai khong noi rong menu)' ($om2 -and $om2.Items.Count -gt 0 -and $om2.Items[0].Header.TextTrimming -eq [Windows.TextTrimming]::CharacterEllipsis -and $om2.Items[0].Header.ToolTip -eq $om2.Items[0].Header.Text)
     if ($om2) { $om2.IsOpen = $false }; Pump
   }
   # T2: ban ve chua luu (Drawing1.dwg, khong rooted -> History.Key null)
@@ -1075,8 +1080,72 @@ try {
   $over = [math]::Round(($rs[-1].x + $rs[-1].w) - $dock.ActualWidth, 1)
   Write-Host ('T3 vi tri (DockPanel ' + [math]::Round($dock.ActualWidth, 1) + ' px): ' + (($rects | ForEach-Object { "$($_.n)@$($_.x)+$($_.w)" }) -join ' ') + ' | chong len nhau toi da ' + [math]::Round($ov, 1) + ' px; tran phai ' + $over + ' px')
   Check 'T3: o 260 px cac nut khong de len nhau (chong <= 0.5 px) va khong tran ra ngoai DockPanel (<= 0.5 px)' ($ov -le 0.5 -and $over -le 0.5) (($rects | ForEach-Object { "$($_.n)@$($_.x)+$($_.w)" }) -join ' ')
+  Check 'UI-2: thu tu trai -> phai o 260 px: Attach, Capture, Hist, New (nhom icon ben trai) roi Stop, Send; NewBtn khong con Dock phai' ((($rs | ForEach-Object { $_.n }) -join ',') -eq 'AttachBtn,CaptureBtn,HistBtn,NewBtn,StopBtn,SendBtn' -and [Windows.Controls.DockPanel]::GetDock($nb) -eq [Windows.Controls.Dock]::Left) (($rs | ForEach-Object { "$($_.n)@$($_.x)" }) -join ' ')
   Check 'T3: o 260 px ActualWidth cua NewBtn / StopBtn / SendBtn / HistBtn deu >= 20 (khong nut nao bi bop)' (@(@('NewBtn', 'StopBtn', 'SendBtn', 'HistBtn') | Where-Object { $b = $pg.FindName($_); $null -eq $b -or $b.ActualWidth -lt 20 }).Count -eq 0) ($aw -join ' ')
   Check 'T2: Dispatcher khong thay ngoai le nao suot khoi T1 / T2' ($null -eq $script:dErr) "$script:dErr"
+
+  # ---- UI-3: hang 3 nut (Gui lai / Sua / Sao chep) duoi tin nhan user, trong cung khoi; tin song VA tin khoi phuc tu lich su. Di duong that (RaiseEvent Click)
+  function Btns($x) { $o = @(); if ($x -is [Windows.Controls.Button]) { $o += $x }; if ($x -is [Windows.DependencyObject]) { foreach ($c in [Windows.LogicalTreeHelper]::GetChildren($x)) { $o += Btns $c } }; $o }
+  function MsgBtns($name) { @(Btns (F 'log') | Where-Object { $_.Name -eq $name }) }
+  $Click = [Windows.Controls.Primitives.ButtonBase]::ClickEvent
+  $rb = @(MsgBtns 'MsgRetry'); $eb = @(MsgBtns 'MsgEdit'); $cb = @(MsgBtns 'MsgCopy')
+  Check 'UI-3: moi tin user SONG co du 3 nut (Gui lai chi o tin song; tin khoi phuc cua khoi xem cu chi co Sua + Sao chep)' ($rb.Count -ge 1 -and $eb.Count -ge $rb.Count -and $cb.Count -eq $eb.Count) ("retry=$($rb.Count) edit=$($eb.Count) copy=$($cb.Count)")
+  if ($rb.Count -ge 1) {
+    Check 'UI-3: glyph E72C / E70F / E8C8, tooltip "Gui lai" / "Sua roi gui lai" / "Sao chep"' (($rb[0].Content -eq [string][char]0xE72C) -and ($rb[0].Parent.Children[1].Content -eq [string][char]0xE70F) -and ($rb[0].Parent.Children[2].Content -eq [string][char]0xE8C8) -and $rb[0].ToolTip -eq 'Gửi lại' -and $rb[0].Parent.Children[1].ToolTip -eq 'Sửa rồi gửi lại' -and $rb[0].Parent.Children[2].ToolTip -eq 'Sao chép')
+    $row = $rb[0].Parent; $blk = $row.Parent.Parent; $txt0 = ((Txt $row.Parent.Children[0]) -join ''); $eb0 = $row.Children[1]; $cb0 = $row.Children[2]   # chu cua khoi tin user dau tien trong log
+    Check 'UI-3: hang nut nam TRONG khoi tin user (Border), duoi chu, can phai' ($blk -is [Windows.Controls.Border] -and $row.HorizontalAlignment -eq [Windows.HorizontalAlignment]::Right -and $row.Parent.Children.IndexOf($row) -eq ($row.Parent.Children.Count - 1) -and $txt0 -ne '')
+    # Sao chep
+    try { [Windows.Clipboard]::SetText('truoc-khi-bam') } catch { }
+    $r = Fire $cb0 $Click
+    $clip = try { [Windows.Clipboard]::GetText() } catch { "ERR $_" }
+    Check 'UI-3: Sao chep: clipboard = chu cua tin nhan (khong kem tep)' ($null -eq $r -and $clip -eq $txt0) "$r | $clip | $txt0"
+    # Sua: dien vao o nhap, KHONG gui
+    $in = (F 'input'); $in.Text = 'ban-nhap-do'
+    $pr1 = @(LogL | Where-Object { $_ -like 'PROMPT|*' }).Count
+    $r = Fire $eb0 $Click
+    Check 'UI-3: Sua: o nhap = chu cu, con tro cuoi, KHONG gui (khong co PROMPT moi, khong co luot)' ($null -eq $r -and $in.Text -eq $txt0 -and $in.CaretIndex -eq $txt0.Length -and @(LogL | Where-Object { $_ -like 'PROMPT|*' }).Count -eq $pr1 -and $null -eq (F 'turn')) "$r | $($in.Text)"
+    $in.Clear(); Pump; $ns0 = (F 'suggestions').Children.Count
+    $null = Fire $eb0 $Click
+    Check 'UI-3: Sua dat co filling: danh sach goi y khong bi loc theo tin nhan (so dong khong doi, > 0), filling tat lai' ($ns0 -gt 0 -and (F 'suggestions').Children.Count -eq $ns0 -and (F 'filling') -eq $false) ("truoc=$ns0 sau=$((F 'suggestions').Children.Count)")
+    $in.Text = 'ban-nhap-do'
+    # Gui lai: luot MOI, cung chu, chu dang soan van con
+    $in.Text = 'ban-nhap-giu'
+    $nb0 = @($rb).Count
+    Reset; Scen 'ok'
+    $r = Fire $rb[0] $Click
+    WaitFor { $null -eq (F 'turn') } 30
+    $L2 = LogL
+    Check 'UI-3: Gui lai: dung 1 luot moi, cung chu, chu dang soan o o nhap con nguyen' ($null -eq $r -and @($L2 | Where-Object { $_ -like 'PROMPT|*' }).Count -ge 1 -and ((AllChat) -like "*$txt0*") -and $in.Text -eq 'ban-nhap-giu' -and @(MsgBtns 'MsgRetry').Count -ge 1) "$r | $($in.Text) | $($L2 -join ' ')"
+    $in.Clear()
+    # Khoi phuc tu lich su: UI moi cung ban ve -> tin cu co du 3 nut
+    $uiR0 = $ui; $ui = NewUi $dv
+    $rbR = @(MsgBtns 'MsgRetry'); $ebR = @(MsgBtns 'MsgEdit'); $cbR = @(MsgBtns 'MsgCopy')
+    Check 'UI-3: tin khoi phuc duoi "Lich su lan truoc": CHI Sua + Sao chep (2 nut), KHONG co Gui lai' ((AllChat) -like '*Lịch sử lần trước*' -and $rbR.Count -eq 0 -and $ebR.Count -ge 1 -and $ebR.Count -eq $cbR.Count) ("retry=$($rbR.Count) edit=$($ebR.Count) copy=$($cbR.Count)")
+    try { [Windows.Clipboard]::SetText('x') } catch { }
+    if ($cbR.Count) { $null = Fire $cbR[0] $Click }
+    Check 'UI-3: Sao chep tren tin khoi phuc: clipboard = chu da luu' (([Windows.Clipboard]::GetText()) -ne 'x' -and [Windows.Clipboard]::GetText() -eq (Txt (@(Btns (F 'log') | Where-Object { $_.Name -eq 'MsgCopy' })[0].Parent.Parent.Children[0]) -join '')) ([Windows.Clipboard]::GetText())
+    M 'Shutdown' @(); $ui = $uiR0
+    # Dang co luot chay: Gui lai bi mo (cung trang thai voi nut Dung); xong luot thi bat lai
+    SetBrain 'codex' $fc; Scen 'sleep'; Reset
+    M 'Send' @('lau-ui3'); WaitFor { @(Pids).Count -ge 1 } 20; Pump
+    $rbs = @(MsgBtns 'MsgRetry')
+    Check 'UI-3: dang chay luot: moi nut Gui lai bi mo (IsEnabled = false); Sua / Sao chep van bat' ($rbs.Count -ge 1 -and @($rbs | Where-Object { $_.IsEnabled }).Count -eq 0 -and @(MsgBtns 'MsgEdit' | Where-Object { -not $_.IsEnabled }).Count -eq 0) ("retry=$($rbs.Count) enabled=$(@($rbs | Where-Object { $_.IsEnabled }).Count)")
+    $pidsN = @(Pids).Count
+    $null = Fire $rbs[0] $Click
+    Check 'UI-3: bam Gui lai khi dang chay: khong gui them (khong them tien trinh / luot)' (@(Pids).Count -eq $pidsN -and $null -ne (F 'turn')) ("pids=" + @(Pids).Count)
+    M 'Stop' @($true, 'stopped'); WaitFor { $null -eq (F 'turn') } 10; Pump
+    Check 'UI-3: het luot: Gui lai bat lai' (@(MsgBtns 'MsgRetry' | Where-Object { -not $_.IsEnabled }).Count -eq 0 -and $rbs[0].IsEnabled) ("enabled=" + $rbs[0].IsEnabled)
+    SetBrain 'claude' $fk; Scen 'ok'
+    # Bo cuc 260 px: hang nut khong de len nhau, khong tran ra ngoai khoi, thap (<= 18 px)
+    $w.Width = 260; $w.UpdateLayout(); (F 'Page').UpdateLayout(); Pump
+    $bt = @(MsgBtns 'MsgRetry')[0]; $rw = $bt.Parent; $bk = $rw.Parent.Parent
+    $rc = @($rw.Children | ForEach-Object { $p0 = $_.TransformToAncestor($bk).Transform((New-Object Windows.Point 0, 0)); [pscustomobject]@{ x = [math]::Round($p0.X, 1); w = [math]::Round($_.ActualWidth, 1); h = [math]::Round($_.ActualHeight, 1) } })
+    $ovl = 0; for ($i = 1; $i -lt $rc.Count; $i++) { $d = ($rc[$i - 1].x + $rc[$i - 1].w) - $rc[$i].x; if ($d -gt $ovl) { $ovl = $d } }
+    $edge = [math]::Round(($rc[-1].x + $rc[-1].w) - $bk.ActualWidth, 1)
+    Write-Host ('UI-3 260 px: khoi ' + [math]::Round($bk.ActualWidth, 1) + ' px, nut ' + (($rc | ForEach-Object { "$($_.x)+$($_.w)x$($_.h)" }) -join ' ') + ' | chong ' + $ovl + ' px; tran phai ' + $edge + ' px')
+    Check 'UI-3: o 260 px hang nut khong de len nhau, khong tran ra ngoai khoi, nut >= 16 px rong, cao <= 18 px' ($rc.Count -eq 3 -and $ovl -le 0.5 -and $edge -le 0.5 -and $rc[0].x -ge 0 -and @($rc | Where-Object { $_.w -lt 16 -or $_.h -gt 18 }).Count -eq 0) (($rc | ForEach-Object { "$($_.x)+$($_.w)x$($_.h)" }) -join ' ')
+  }
+  Check 'UI-3: Dispatcher khong thay ngoai le nao' ($null -eq $script:dErr) "$script:dErr"
   $w.Content = $null; $w.Close()
   M 'Shutdown' @()
 
@@ -1208,6 +1277,154 @@ try {
   $u2 = NewUi $h8; $ui = $u2; Reset; SendWait 'ro-2'
   Check 'H8 (B3): ban chi doc (Google): ghi chu + phien moi kem trich (D9 rev 3.2: Google luon mo phien moi)' ((AllChat) -like '*đang mở ở cửa sổ khác*' -and (LogL) -contains 'RECAP|co')
   $ui = $u2; M 'Shutdown' @(); $ui = $u1; M 'Shutdown' @()
+
+  # ---- 3.3.2 (docs\spec-332-history-net.md 3.1): ban ve CHUA LUU -> RAM -> ghi dan khi co duong dan (Send / Shutdown / SaveComplete). OnSaved = phan viec cua OnSaveComplete
+  # (harness khong dung duoc DatabaseIOEventArgs / Database that, khong co AutoCAD): chi kiem logic, khong kiem day dang ky su kien that
+  $hrT = $asm.GetType('ClaudeCad.HRec', $true)
+  function HAdd($type, $text) { $r = [Activator]::CreateInstance($hrT); $hrT.GetField('T').SetValue($r, $type); $hrT.GetField('Text').SetValue($r, $text); M 'HistAdd' @($r) | Out-Null }
+  function PreFile($name) {   # tep co san: hoi thoai 1..2
+    $ln = '{"t":"c","c":1,"ts":"2026-01-01T00:00:00Z"}', '{"t":"u","c":1,"ts":"2026-01-01T00:00:00Z","text":"cu-1"}', '{"t":"c","c":2,"ts":"2026-01-01T00:00:00Z"}', '{"t":"u","c":2,"ts":"2026-01-01T00:00:00Z","text":"cu-2"}'
+    [IO.File]::WriteAllText((HFile $name), (($ln -join "`n") + "`n"), (New-Object Text.UTF8Encoding $false))
+  }
+  function OldIntact($name) { $r = @(HRecs $name); $r.Count -ge 4 -and $r[0].c -eq 1 -and $r[1].text -eq 'cu-1' -and $r[1].c -eq 1 -and $r[2].c -eq 2 -and $r[3].text -eq 'cu-2' -and $r[3].c -eq 2 }
+  try {
+    # (a) RAM [u] -> khoa doi sang tep da co hoi thoai 1..2 -> HistAdd(a): u va a cung o hoi thoai 3 (HistWriter dich histConv; r.C phai lay lai sau HistWriter)
+    $pa = @{ n = 'Drawing1.dwg' }; $ui = NewUi $pa
+    HAdd 'u' 'ram-u-a'
+    $tga = NewDoc; PreFile $tga
+    $pa.n = $tga; M 'HistRekey' @($tga); HAdd 'a' 'ram-a-a'
+    $ra = @(HRecs $tga)
+    Check 'H13a UI: tep da co hoi thoai 1..2 con nguyen' (OldIntact $tga) ((HRecs $tga | ConvertTo-Json -Compress))
+    Check 'H13a UI: u (tu RAM) o hoi thoai 3' (@($ra | Where-Object { $_.t -eq 'u' -and $_.text -eq 'ram-u-a' -and $_.c -eq 3 }).Count -eq 1) ((HRecs $tga | ConvertTo-Json -Compress))
+    Check 'H13a UI: a ghi sau HistWriter cung o hoi thoai 3 (khong roi vao hoi thoai cu)' (@($ra | Where-Object { $_.t -eq 'a' -and $_.text -eq 'ram-a-a' -and $_.c -eq 3 }).Count -eq 1) ((HRecs $tga | ConvertTo-Json -Compress))
+    Check 'H13a UI: histConv = 3' ((F 'histConv') -eq 3) (F 'histConv')
+    M 'Shutdown' @()
+
+    # (b) Shutdown khi ban ve van la DrawingN (QuitWillStart chay TRUOC hop "Luu thay doi?") roi SaveComplete .dwg: RAM duoc ghi ra tep
+    $pb = @{ n = 'Drawing2.dwg' }; $ui = NewUi $pb
+    HAdd 'u' 'ram-u-b'; HAdd 'a' 'ram-a-b'
+    M 'Shutdown' @()
+    $tgb = NewDoc
+    Check 'H13b UI: Shutdown khi chua luu: chua co tep' ((FLen $tgb) -eq -1)
+    M 'OnSaved' @([string]($tgb + '.sv$'))   # autosave: bo qua, van cho
+    M 'OnSaved' @([string]$tgb)
+    $rb = @(HRecs $tgb)
+    Check 'H13b UI: SaveComplete sau Shutdown: tep co c, u, a' ((@($rb | ForEach-Object { $_.t }) -join '') -eq 'cua') ((HRecs $tgb | ConvertTo-Json -Compress))
+    Check 'H13b UI: chu dung' (@($rb | Where-Object { $_.text -eq 'ram-u-b' }).Count -eq 1 -and @($rb | Where-Object { $_.text -eq 'ram-a-b' }).Count -eq 1)
+    $lb = FLen $tgb
+    M 'OnSaved' @([string]$tgb)
+    Check 'H13b UI: SaveComplete lan hai khong ghi them (RAM da xoa)' ((FLen $tgb) -eq $lb) ((FLen $tgb))
+
+    # (b2) Shutdown khi da co ten that: ghi dan ngay trong Shutdown (QuitWillStart / DocumentToBeDestroyed sau khi luu)
+    $pb2 = @{ n = 'Drawing3.dwg' }; $ui = NewUi $pb2
+    HAdd 'u' 'ram-u-b2'
+    $tgb2 = NewDoc; $pb2.n = $tgb2
+    M 'Shutdown' @()
+    Check 'H13b2 UI: Shutdown sau khi luu: tep co c, u' ((@(HRecs $tgb2 | ForEach-Object { $_.t }) -join '') -eq 'cu') ((HRecs $tgb2 | ConvertTo-Json -Compress))
+
+    # (c) khong chat trong Drawing1, "luu thanh" X.dwg da co hoi thoai 1..2, roi chat: hoi thoai 3 (khong tron vao hoi thoai 1)
+    $pc = @{ n = 'Drawing4.dwg' }; $ui = NewUi $pc
+    $tgc = NewDoc; PreFile $tgc
+    $pc.n = $tgc; M 'HistRekey' @($tgc)
+    HAdd 'u' 'sau-luu'; HAdd 'a' 'dap-luu'
+    $rc = @(HRecs $tgc)
+    Check 'H13c UI: hoi thoai 1..2 nguyen, chat moi o hoi thoai 3 (c + u + a)' ((OldIntact $tgc) -and @($rc | Where-Object { $_.c -eq 3 }).Count -eq 3 -and @($rc | Where-Object { $_.c -eq 1 -and $_.text -eq 'sau-luu' }).Count -eq 0) ((HRecs $tgc | ConvertTo-Json -Compress))
+    M 'Shutdown' @()
+  } catch { Check 'H13 UI: ngoai le' $false $_.Exception.Message }
+
+  # ---- 3.3.3 (review): nhanh song cua SaveComplete hoan + so lai docName; xoa lich su phu RAM; epoch "Xoa toan bo"; giu RAM khi khong mo duoc tep
+  function Case($name, [scriptblock]$b) { try { & $b } catch { Check "$name ngoai le" $false $_.Exception.Message } }
+  function RamN { @((F 'histRam')).Count }
+  function Types($name) { (@(HRecs $name | ForEach-Object { $_.t }) -join '') }
+  Case 'H13d' {   # luu thanh X.dwg khi ban ve song: OnSaved hoan (BeginInvoke Background), OnSavedNow so docName voi X
+    $pd = @{ n = 'Drawing5.dwg' }; $ui = NewUi $pd
+    HAdd 'u' 'ram-u-d'
+    $tgd = NewDoc; $pd.n = $tgd
+    M 'OnSaved' @([string]$tgd)
+    Check 'H13d UI: OnSaved hoan, chua ghi ngay trong SaveComplete' ((FLen $tgd) -eq -1) ((FLen $tgd))
+    WaitFor { (FLen $tgd) -ne -1 } 10
+    Check 'H13d UI: sau khi hoan, tep co c, u' ((Types $tgd) -eq 'cu') ((HRecs $tgd | ConvertTo-Json -Compress))
+    M 'Shutdown' @()
+  }
+  Case 'H13e' {   # luu BAN SAO: docName van la DrawingN (hoac ten khac) -> khong khoa, khong tep
+    $pe = @{ n = 'Drawing6.dwg' }; $ui = NewUi $pe
+    HAdd 'u' 'ram-u-e'
+    $tge = NewDoc
+    M 'OnSaved' @([string]$tge); WaitFor { $false } 1
+    M 'OnSavedNow' @([string]$tge)
+    Check 'H13e UI: docName con Drawing6.dwg, fn = x.dwg: khong tep, RAM con, khoa null' ((FLen $tge) -eq -1 -and (RamN) -eq 1 -and $null -eq (F 'histKey')) ("len=" + (FLen $tge) + " ram=" + (RamN))
+    $other = NewDoc; $pe.n = $other   # docName la tep THAT khac fn
+    M 'OnSavedNow' @([string]$tge)
+    Check 'H13e UI: docName = tep khac fn (khoa khac): khong tep, khong khoa' ((FLen $tge) -eq -1 -and (FLen $other) -eq -1 -and $null -eq (F 'histKey') -and (RamN) -eq 1)
+    M 'Shutdown' @()
+    Check 'H13e UI: Shutdown theo ten that ghi RAM (Send / Shutdown van ghi theo ten that)' ((Types $other) -eq 'cu') ((HRecs $other | ConvertTo-Json -Compress))
+  }
+  Case 'H13f' {   # Shutdown khi chua luu -> "Xoa toan bo lich su" (epoch) -> SaveComplete: khong ghi
+    $pf = @{ n = 'Drawing7.dwg' }; $ui = NewUi $pf
+    HAdd 'u' 'ram-u-f'
+    M 'Shutdown' @()
+    $uf = $ui
+    $ui = NewUi @{ n = 'Drawing8.dwg' }; ConfirmSet 1; M 'DeleteAllHistory' @(); ConfirmSet 0; M 'Shutdown' @()
+    $tgf = NewDoc
+    $ui = $uf; M 'OnSaved' @([string]$tgf)
+    Check 'H13f UI: sau Xoa toan bo, SaveComplete khong ghi tep' ((FLen $tgf) -eq -1) ((FLen $tgf))
+    Check 'H13f UI: RAM bi bo' ((RamN) -eq 0) ((RamN))
+  }
+  Case 'H13g' {   # histShut ma khong mo duoc tep (dang bi giu): giu RAM + dang ky, lan luu sau ghi duoc
+    $tgg = NewDoc; $kg = HKey $tgg
+    $gh = [Activator]::CreateInstance($histT, [object[]]@([string]$histDir, [string]$kg)); $histT.GetMethod('Open').Invoke($gh, @()) | Out-Null
+    $pg = @{ n = 'Drawing9.dwg' }; $ui = NewUi $pg
+    HAdd 'u' 'ram-u-g'
+    M 'Shutdown' @()
+    M 'OnSaved' @([string]$tgg)
+    Check 'H13g UI: tep dang bi giu: RAM con nguyen, van cho SaveComplete' ((RamN) -eq 1 -and (F 'histShut') -eq $true) ("ram=" + (RamN))
+    $histT.GetMethod('Dispose').Invoke($gh, @()) | Out-Null
+    M 'OnSaved' @([string]$tgg)
+    Check 'H13g UI: giai phong tep roi luu lai: ghi c, u va xoa RAM' ((Types $tgg) -eq 'cu' -and (RamN) -eq 0) ((HRecs $tgg | ConvertTo-Json -Compress))
+  }
+  Case 'H13h' {   # "Xoa lich su ban ve nay" khi ban ve chua luu: xoa ca RAM (co xac nhan)
+    $ph = @{ n = 'Drawing10.dwg' }; $ui = NewUi $ph
+    HAdd 'u' 'ram-u-h'
+    ConfirmSet 0; M 'DeleteDrawingHistory' @(); ConfirmSet 0
+    Check 'H13h UI: huy xac nhan -> RAM con' ((RamN) -eq 1) ((RamN))
+    ConfirmSet 1; M 'DeleteDrawingHistory' @(); ConfirmSet 0
+    Check 'H13h UI: xac nhan -> RAM rong + ghi chu "Da xoa hoi thoai chua luu"' ((RamN) -eq 0 -and (AllChat) -like '*Đã xoá hội thoại chưa lưu*') ((RamN))
+    $tgh = NewDoc; $ph.n = $tgh
+    M 'OnSavedNow' @([string]$tgh)
+    Check 'H13h UI: luu sau do khong ghi gi (RAM da xoa)' ((FLen $tgh) -eq -1) ((FLen $tgh))
+    M 'Shutdown' @()
+  }
+  Case 'H13i' {   # M-2: tran RAM 500 khong bo dau bo phien (s:null)
+    $pi = @{ n = 'Drawing11.dwg' }; $ui = NewUi $pi
+    1..500 | ForEach-Object { HAdd 'u' "n$_" }
+    HAdd 'u' 'qua-tran'
+    $sr = [Activator]::CreateInstance($hrT); $hrT.GetField('T').SetValue($sr, 's'); $hrT.GetField('P').SetValue($sr, 'claude'); M 'HistAdd' @($sr) | Out-Null
+    Check 'H13i UI: RAM tran 500: u thu 501 bi bo, s:null van vao (501 muc)' ((RamN) -eq 501) ((RamN))
+    M 'Shutdown' @()
+  }
+  Case 'H13l' {   # m-2: xoa hoi thoai chua luu cung don transcript Claude cua sid trong RAM (BrainClean), giu transcript khac
+    $pl = @{ n = 'Drawing14.dwg' }; $ui = NewUi $pl
+    $sidL = [guid]::NewGuid().ToString(); $sidO = [guid]::NewGuid().ToString()
+    $pdir = Join-Path $home1 '.claude\projects\p1'; New-Item -ItemType Directory -Force $pdir | Out-Null
+    [IO.File]::WriteAllText((Join-Path $pdir "$sidL.jsonl"), 'x'); [IO.File]::WriteAllText((Join-Path $pdir "$sidO.jsonl"), 'x')
+    HAdd 'u' 'ram-u-l'
+    $sr = [Activator]::CreateInstance($hrT); $hrT.GetField('T').SetValue($sr, 's'); $hrT.GetField('P').SetValue($sr, 'claude'); $hrT.GetField('Sid').SetValue($sr, $sidL); M 'HistAdd' @($sr) | Out-Null
+    ConfirmSet 1; M 'DeleteDrawingHistory' @(); ConfirmSet 0
+    Check 'H13l UI: RAM rong, transcript Claude cua sid trong RAM bi xoa, transcript khac con, ghi chu co "kem 1 muc"' ((RamN) -eq 0 -and -not (Test-Path (Join-Path $pdir "$sidL.jsonl")) -and (Test-Path (Join-Path $pdir "$sidO.jsonl")) -and (AllChat) -like '*Đã xoá hội thoại chưa lưu (kèm 1 mục*') ("ram=" + (RamN) + " | " + (AllChat))
+    M 'Shutdown' @()
+  }
+  Case 'H13j' {   # sau Shutdown (DocumentToBeDestroyed), OnSavedNow hoan KHONG duoc cham docName() (Document da / sap bi huy -> d.Name co the AccessViolation)
+    $pj = [pscustomobject]@{ n_ = 'Drawing12.dwg'; cnt = 0 }
+    Add-Member -InputObject $pj -MemberType ScriptProperty -Name n -Value { $this.cnt++; $this.n_ }
+    $ui = NewUi $pj
+    HAdd 'u' 'ram-u-j'
+    M 'Shutdown' @()
+    $c0 = $pj.cnt
+    $tgj = NewDoc
+    M 'OnSavedNow' @([string]$tgj)
+    Check 'H13j UI: OnSavedNow sau Shutdown khong goi docName() (so lan goi khong tang)' ($pj.cnt -eq $c0 -and $c0 -ge 1) ("truoc=$c0 sau=$($pj.cnt)")
+    Check 'H13j UI: va khong ghi tep' ((FLen $tgj) -eq -1)
+  }
   }
 } finally {
   try { M 'Shutdown' @() } catch { }

@@ -171,7 +171,7 @@ check("a-1: ClaudeUi.TestAfterGate chỉ đọc kèm TestHooks.Home != null (đ�
       len(tag_lines) == 2 and any("TestHooks.Home != null ? TestAfterGate : null" in l for l in tag_lines))
 check("a-3: ClaudeProfileDir chỉ rẽ nhánh theo TestHooks.Home (<Home>\\.claude) hoặc %USERPROFILE%\\.claude, đúng 1 chỗ đọc TestHooks; chỉ 2 chỗ gọi (xoá một / xoá hết)",
       re.search(r'static string ClaudeProfileDir\(\) \{ return TestHooks\.Home != null \? Path\.Combine\(Home, "\.claude"\) : Path\.Combine\(Environment\.GetFolderPath\(Environment\.SpecialFolder\.UserProfile\), "\.claude"\); \}', src) is not None
-      and src.count("ClaudeProfileDir()") == 3)
+      and src.count("ClaudeProfileDir()") == 4)   # khai bao + xoa mot + xoa het + xoa hoi thoai chua luu (m-2, sau ConfirmDelete)
 dd1, dd2 = body_of("void DeleteDrawingHistory("), body_of("void DeleteAllHistory(")
 check("a-3: History.DeleteOne / DeleteAll chỉ được gọi ở 2 hàm xoá, SAU AnyTurnRunning rồi ConfirmDelete (hộp xác nhận)",
       src.count("History.DeleteOne(") == 1 and src.count("History.DeleteAll(") == 1 and dd1 != "" and dd2 != ""

@@ -159,6 +159,29 @@
       <Setter Property='FontFamily' Value='Segoe MDL2 Assets'/>
       <Setter Property='FontSize' Value='12'/>
     </Style>
+    <!-- hàng nút nhỏ dưới tin nhắn của user (Gửi lại / Sửa / Sao chép): mờ, sáng khi rê chuột, cao 16 -->
+    <Style x:Key='MsgAct' TargetType='Button'>
+      <Setter Property='FontFamily' Value='Segoe MDL2 Assets'/>
+      <Setter Property='FontSize' Value='10'/>
+      <Setter Property='Foreground' Value='{StaticResource Text}'/>
+      <Setter Property='Width' Value='22'/>
+      <Setter Property='Height' Value='16'/>
+      <Setter Property='Margin' Value='2,0,0,0'/>
+      <Setter Property='Focusable' Value='False'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='Button'>
+            <Border x:Name='b' Background='Transparent' Opacity='0.5'>
+              <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Opacity' Value='1'/><Setter TargetName='b' Property='Background' Value='#3B4453'/></Trigger>
+              <Trigger Property='IsEnabled' Value='False'><Setter TargetName='b' Property='Opacity' Value='0.2'/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <!-- chip tệp đính kèm: cao 19 như dòng Properties -->
     <Style x:Key='Chip' TargetType='Border'>
       <Setter Property='Background' Value='{StaticResource Field}'/>
@@ -298,9 +321,9 @@
               ToolTip='Đính kèm tệp: ảnh, PDF, văn bản, Excel (hoặc Ctrl+V, kéo thả). Tệp được gửi lên Anthropic cùng tin nhắn. Chỉ đính kèm tệp bạn tin.'/>
       <Button x:Name='CaptureBtn' Style='{StaticResource IconBtn}' Content='&#xE7A8;' Margin='4,0,0,0' ToolTip='Chụp vùng màn hình (palette tạm ẩn; Esc huỷ)'/>
       <Button x:Name='HistBtn' Style='{StaticResource IconBtn}' Content='&#xE81C;' Margin='4,0,0,0' ToolTip='Hội thoại cũ của bản vẽ này (chỉ xem, AI không nhận)'/>
+      <Button x:Name='NewBtn' Style='{StaticResource IconBtn}' Content='&#xE710;' Margin='4,0,0,0' ToolTip='Hội thoại mới (giữ hội thoại cũ; xem lại bằng nút ⟲)'/>
       <Button x:Name='SendBtn' DockPanel.Dock='Right' Content='Gửi' ToolTip='Gửi (Enter)'/>
       <Button x:Name='StopBtn' DockPanel.Dock='Right' Content='Dừng' Margin='0,0,4,0' IsEnabled='False' ToolTip='Dừng (Esc)'/>
-      <Button x:Name='NewBtn' Style='{StaticResource IconBtn}' DockPanel.Dock='Right' Content='&#xE710;' Margin='0,0,4,0' ToolTip='Hội thoại mới (giữ hội thoại cũ; xem lại bằng nút ⟲)'/>
     </DockPanel>
   </StackPanel>
 
@@ -351,7 +374,7 @@
           <TextBlock x:Name='SkillStatus' TextTrimming='CharacterEllipsis'/>
           <TextBlock x:Name='SkillManage' Grid.Column='1' Style='{StaticResource Link}' Text='Quản lý ▾' Margin='6,0,0,0' ToolTip='Mở thư mục skill, tạo skill mới, nạp hoặc kiểm tra skill (dùng chung cho Claude, Codex, Google)'>
             <TextBlock.ContextMenu>
-              <ContextMenu x:Name='SkillMenu' Style='{StaticResource DarkMenu}' ItemContainerStyle='{StaticResource DarkMenuItem}' Placement='Bottom'>
+              <ContextMenu x:Name='SkillMenu' Style='{StaticResource DarkMenu}' ItemContainerStyle='{StaticResource DarkMenuItem}'>
                 <MenuItem x:Name='MenuLogin' Header='Đăng nhập…' ToolTip='Đăng nhập tài khoản cho nhà cung cấp đã chọn (cửa sổ console riêng của palette)'/>
                 <MenuItem x:Name='MenuCheck' Header='Kiểm tra đăng nhập' ToolTip='Cho biết palette đã đăng nhập hay chưa'/>
                 <MenuItem x:Name='MenuOpenSkills' Header='Mở thư mục skill' ToolTip='Mở thư mục skill trong Explorer'/>

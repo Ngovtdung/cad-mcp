@@ -64,6 +64,7 @@ namespace ClaudeCad
             try
             {
                 if (name.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(name)) return null;
+                if (name.Length > 2 && name.IndexOf(':', 2) >= 0) return null;   // dấu ':' lạc chỗ (vd. C:\Tmp\a:b.dwg): net46 GetFullPath ném, net8/net10 thì không -> thống nhất là null
                 string full = Path.GetFullPath(name).ToUpperInvariant();
                 using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(full))).Replace("-", "").ToLowerInvariant().Substring(0, 32);
             }
@@ -74,10 +75,12 @@ namespace ClaudeCad
         static bool IsReparse(string path) { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; }
 
         // D2: <Home>\history khoá ACL (Prov.LockDir). Ném lỗi (liên kết, chủ lạ, ACL) -> null: tắt lịch sử cả phiên AutoCAD (không Load, không ghi)
-        public static string Init(string home)
+        // why khi lỗi (palette hiện trong ghi chú): chữ Việt của LockDir (liên kết / chủ lạ: chỉ có tên thư mục, không đường dẫn đầy đủ) còn lỗi khác chỉ lấy tên kiểu (thông báo hệ thống chứa đường dẫn người dùng). null khi thành công
+        public static string Init(string home, out string why)
         {
+            why = null;
             try { string d = Path.Combine(home, "history"); Prov.LockDir(d); return d; }
-            catch (Exception) { return null; }
+            catch (Exception ex) { why = ex.Message.StartsWith("Thư mục riêng của palette", StringComparison.Ordinal) ? ex.Message : ex.GetType().Name; return null; }
         }
 
         // ---------- D3: JSONL ----------
@@ -315,6 +318,11 @@ namespace ClaudeCad
         public bool ReadOnly { get { lock (gate) return ro; } }
         internal bool Dirty { get { lock (gate) return dirtyS != null; } }
 
+        // Lỗi của lần Open() gần nhất TRÊN LUỒNG NÀY (HistWriter chạy trong histGate, cùng luồng với Open): loại lỗi (chỉ tên kiểu, không chữ thông báo) và cờ "bận" = IOException
+        // vi phạm chia sẻ / khoá (HResult & 0xFFFF là 32 hoặc 33: bản vẽ đang mở ở cửa sổ khác). null / false khi Open thành công
+        [ThreadStatic] internal static string LastOpenError;
+        [ThreadStatic] internal static bool LastOpenBusy;
+
         // Mở FileStream(Append, Write, FileShare.Read). IOException / UnauthorizedAccessException / lỗi khác -> chỉ đọc (N3), không ném ra ngoài
         public bool Open() { lock (gate) return OpenLocked(); }
 
@@ -322,6 +330,7 @@ namespace ClaudeCad
         {
             if (fs != null) return true;
             if (ro || disposed) return false;
+            LastOpenError = null; LastOpenBusy = false;
             try
             {
                 if (TestHooks.Home != null && FaultOpen != null) FaultOpen(path);
@@ -331,8 +340,10 @@ namespace ClaudeCad
                 if (fs.Length > 0 && !EndsWithNewline()) { fs.WriteByte((byte)'\n'); }              // dòng cuối cụt do sập: không để bản ghi mới dính vào
                 return true;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LastOpenError = ex.GetType().Name;
+                LastOpenBusy = ex is IOException && ((ex.HResult & 0xFFFF) == 32 || (ex.HResult & 0xFFFF) == 33);
                 if (fs != null) { try { fs.Dispose(); } catch (Exception) { } fs = null; }
                 hadWriter = false;
                 ro = true;
@@ -348,6 +359,32 @@ namespace ClaudeCad
                 rd.Seek(-1, SeekOrigin.End);
                 return rd.ReadByte() == '\n';
             }
+        }
+
+        // 3.3.2 (docs\spec-332-history-net.md 3.1): mở tay ghi rồi ghi dồn RAM của bản vẽ chưa lưu (qua Append -> Format -> Redact, không đường tắt). null = chỉ đọc (không mở được tay ghi), không đụng tệp.
+        // Tệp đã có hội thoại (lưu đè lên tên đã có lịch sử): RAM thành hội thoại MỚI sau Cur, không trộn vào hội thoại cũ; conv dịch theo. ram rỗng: chỉ mở, conv giữ nguyên.
+        // Số hội thoại của RAM được DỊCH chung (không ép về một số) để các hội thoại tách bằng "Mới" trong RAM vẫn tách nhau
+        internal static History OpenWithRam(string dir, string key, List<HRec> ram, ref int conv)
+        {
+            var h = new History(dir, key);
+            if (!h.Open()) { h.Dispose(); return null; }
+            try
+            {
+                if (ram != null && ram.Count > 0)
+                {
+                    int cur = Load(dir, key).Cur;   // ponytail: Load lỗi (không ném, trả rỗng) -> Cur = 0 -> không dịch hội thoại; chấp nhận vì ta đang giữ tay ghi tệp này. Nâng cấp: Load có cờ lỗi nếu có phản ánh
+                    if (cur >= 1)
+                    {
+                        int shift = cur + 1 - ram.Min(x => x.C);
+                        foreach (HRec x in ram) x.C += shift;
+                        conv += shift;
+                    }
+                    if (ram[0].T != "c") h.Append(new HRec { T = "c", C = ram[0].C, Ts = ram[0].Ts });
+                    foreach (HRec x in ram) h.Append(x);
+                }
+            }
+            catch (Exception) { h.Dispose(); throw; }   // không rò tay ghi (khoá tệp) nếu có gì ném giữa chừng
+            return h;
         }
 
         // Ghi một bản ghi (mở tay ghi nếu chưa). false = không ghi (chỉ đọc, bản ghi sai, `s` r:"ro", lỗi ghi). Không ném.

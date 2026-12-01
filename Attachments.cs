@@ -1795,7 +1795,7 @@ namespace ClaudeCad
         public const int ToolsMax = 200, AttMax = 10, LineMax = 16384;
         const string ToolPrefix = "mcp__autocad__";
         static readonly Regex ModelRe = new Regex("^[a-z0-9.\\-]{1,32}\\z"), ToolRe = new Regex("^[A-Za-z0-9_]{1,64}\\z"),
-            VerRe = new Regex("^[0-9]{1,5}(\\.[0-9]{1,5}){0,3}\\z"), ProvRe = new Regex("^(codex|gemini)\\z");
+            VerRe = new Regex("^[0-9]{1,5}(\\.[0-9]{1,5}){0,3}\\z"), ProvRe = new Regex("^(codex|gemini)\\z"), HistRe = new Regex("^(file|ram|ro|off)\\z");
         static readonly Regex ViolRe = new Regex("^[A-Za-z0-9_.\\-:?]{1,200}\\z");   // viol: "<why>:<tool>:<kind>" (tool / kind đã qua Diag)
         static readonly string[] Types = { "png", "jpg", "jpeg", "bmp", "gif", "webp", "pdf", "txt", "csv", "json", "lsp", "py", "md", "xlsx", "xls", "paste", "capture" };
         static readonly string[] Modes = { "doc", "dedup" };
@@ -1804,6 +1804,7 @@ namespace ClaudeCad
         public string Ver, Model, Effort;
         public string Provider;       // spec-multi-provider §5.1: ghi "prov" (danh sách trắng) CHỈ khi không phải claude -> dòng nhật ký Claude giữ nguyên byte
         public bool Resumed, Warm;
+        public string Hist;           // 3.3.2 (spec-332-history-net 3.2): trạng thái ghi lịch sử của lượt: file | ram | ro | off (danh sách trắng, chỉ mã). null = không ghi khoá
         public long RecapCh;          // 3.3.2 D12: số ký tự khối <lich_su_cu_> gắn vào lượt (0 = không trích). Chỉ số đếm, không chữ
         readonly List<string> pdfRead = new List<string>();   // codex: bước chép PDF vào thư mục đính kèm (§2.5): chỉ ms + byte, không tên tệp
         public void AddPdfRead(long ms, long bytes) { if (pdfRead.Count < AttMax) pdfRead.Add("{\"ms\":" + N(ms) + ",\"pages\":null,\"bytes\":" + N(bytes) + "}"); }
@@ -1947,6 +1948,7 @@ namespace ClaudeCad
                   .Append(",\"ms\":").Append(N(SkillMs)).Append(",\"load_err\":").Append(N(SkillLoadErr)).Append('}');
             if (Viol != null) sb.Append(",\"viol\":").Append(Attach.Json(ViolRe.IsMatch(Viol) ? Viol : "?"));
             if (RecapCh > 0) sb.Append(",\"recap_ch\":").Append(N(RecapCh));
+            if (Hist != null) sb.Append(",\"hist\":").Append(Attach.Json(Safe(Hist, HistRe)));
             sb.Append(",\"status\":\"").Append(Status == "ok" || Status == "stopped" || Status == "superseded" || Status == "spawn_fail" ? Status : "error").Append('"');
             sb.Append(",\"exit\":").Append(Exited ? ExitCode.ToString(CultureInfo.InvariantCulture) : "null").Append('}');
             return sb.ToString();
