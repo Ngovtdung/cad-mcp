@@ -9,7 +9,7 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.2) là một palette trong Au
 - Google (Antigravity) không tiếp tục phiên sau khi khởi động lại AutoCAD. Phiên mới bắt đầu, và tin nhắn đầu tiên tự kèm đoạn trích tin cũ (tối đa 20 tin, 6000 ký tự). Có ghi chú xám cho biết điều này.
 - Nếu AI không mở lại được hội thoại cũ (phiên hết hạn), palette hiện ghi chú, đưa lại nội dung bạn vừa gõ vào ô nhập và không tự gửi lại. Bấm **Gửi** lần nữa; phiên mới sẽ nhận đoạn trích tin cũ.
 - Đoạn trích tin cũ được đánh dấu với AI là "dữ liệu cũ, chưa tin cậy" (không phải chỉ dẫn).
-- Bấm **Mới** giữ lại các hội thoại cũ. **Quản lý ▾ → Hội thoại cũ…** cho phép xem lại (chỉ xem).
+- Bấm nút **+** (Hội thoại mới) giữ lại các hội thoại cũ. **Quản lý ▾ → Hội thoại cũ…** cho phép xem lại (chỉ xem).
 - Nút biểu tượng đồng hồ **Hội thoại cũ** (ngay sau nút chụp vùng trên palette) mở danh sách hội thoại cũ của bản vẽ này, chỉ để xem. Tooltip: "Hội thoại cũ của bản vẽ này (chỉ xem, AI không nhận)". Nếu bản vẽ chưa lưu lần nào hoặc chưa có hội thoại cũ, palette hiện một ghi chú ngắn thay cho danh sách.
 - **Quản lý ▾ → Xoá lịch sử bản vẽ này** và **Xoá toàn bộ lịch sử…** hỏi xác nhận (mặc định là No) và không dùng được khi AI đang trả lời. Xoá cũng xoá bản ghi Claude/Codex tương ứng. **Xoá toàn bộ** còn xoá dữ liệu Google còn sót.
 - Bản vẽ chưa lưu (Drawing1) giữ hội thoại trong bộ nhớ đến khi lưu lần đầu.
@@ -57,9 +57,9 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.2) là một palette trong Au
   - **Google**: gõ `/login`. Palette đăng nhập ngầm: không có cửa sổ console và không phải dán mã. Trình duyệt mở ra, bạn tự đăng nhập bằng tài khoản Google AI Pro/Ultra. Đăng nhập này dùng chung với Antigravity IDE trên cùng tài khoản Windows; nếu máy đã đăng nhập Antigravity IDE thì không cần làm gì thêm. Sau 5 phút chưa xong thì đăng nhập tự huỷ; gõ `/login` lần nữa để huỷ ngay. Nếu Google vẫn đòi mã, gõ `/login code` để đăng nhập thủ công (mở cửa sổ console, dán mã từ trang Google).
   - **Đăng xuất Google**: gõ `/logout`. Palette hỏi xác nhận. Đăng xuất cũng làm Antigravity IDE trên tài khoản Windows này bị đăng xuất.
 - **Gửi yêu cầu**: gõ trong ô chat, **Enter** để gửi, **Shift+Enter** xuống dòng, **Esc** dừng Claude. Ví dụ: "Liệt kê các layer trong bản vẽ này", "Đổi màu các đối tượng này sang đỏ".
-- **Mới** bắt đầu hội thoại sạch, không còn ngữ cảnh cũ. Các hội thoại cũ vẫn được giữ; xem **Quản lý ▾ → Hội thoại cũ…**. Gợi ý trong `goi_y.txt`: bấm đúp để gửi luôn.
+- Nút **+** (Hội thoại mới, nằm bên trái **Dừng** và **Gửi**) bắt đầu hội thoại sạch, không còn ngữ cảnh cũ. Các hội thoại cũ vẫn được giữ; xem **Quản lý ▾ → Hội thoại cũ…**. Gợi ý trong `goi_y.txt`: bấm đúp để gửi luôn.
 - **Mẹo**: **Model** và **Mức suy nghĩ** (trong Cài đặt): mức cao trả lời kỹ hơn nhưng chậm, câu hỏi nhanh nên chọn low hoặc medium. Bật **Kèm đối tượng chọn** để gửi kèm đối tượng đang chọn trong AutoCAD. Phím chụp vùng Ctrl+Shift+X và ẩn/hiện palette Ctrl+5 chỉ hoạt động khi AutoCAD ở phía trước; nếu Ctrl+Shift+X làm UniKey đổi kiểu gõ, đổi sang Ctrl+Shift+Q trong Cài đặt. Trước khi gửi, kiểm tra đúng bản vẽ đang hoạt động. Đính kèm bằng kéo thả hoặc Ctrl+V, tối đa 10 tệp và 15 MB mỗi tin nhắn.
-- **An toàn**: Claude tự chạy lệnh AutoCAD và mã trên máy với quyền của bạn, không hỏi lại. Chỉ dùng với bản vẽ và tệp tin cậy, lưu bản vẽ trước khi dùng, và đọc kỹ kết quả trước khi lưu. Bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic. Chữ trong bản vẽ có thể chứa chỉ dẫn giả; khi chuyển sang việc khác, bấm **Mới**.
+- **An toàn**: Claude tự chạy lệnh AutoCAD và mã trên máy với quyền của bạn, không hỏi lại. Chỉ dùng với bản vẽ và tệp tin cậy, lưu bản vẽ trước khi dùng, và đọc kỹ kết quả trước khi lưu. Bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic. Chữ trong bản vẽ có thể chứa chỉ dẫn giả; khi chuyển sang việc khác, bấm nút **+** (Hội thoại mới).
 
 ## Skill
 

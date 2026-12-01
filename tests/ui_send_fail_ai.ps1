@@ -1060,6 +1060,22 @@ try {
   Check 'T2: ban ve chua luu -> Note "Ban ve chua luu", khong loi' ($null -eq $r -and (AllChat) -like '*Bản vẽ chưa lưu*') "$r | $(AllChat)"
   M 'Shutdown' @()
   $ui = $uiK
+  # T3: palette hep (cua so 260 px): khong nut nao o hang nut (Moi / Dung / Gui / Lich su) bi bop. NewBtn la nut icon (dau +, E710), khong con chu "Moi"
+  $w.Width = 260; $w.UpdateLayout(); (F 'Page').UpdateLayout(); Pump
+  $pg = F 'Page'
+  $nb = $pg.FindName('NewBtn')
+  Check 'T3: NewBtn la nut icon: Style = IconBtn, glyph E710, ToolTip "Hoi thoai moi"' ($null -ne $nb -and $nb.Style -eq $pg.FindResource('IconBtn') -and $nb.Content -eq [string][char]0xE710 -and "$($nb.ToolTip)" -like '*Hội thoại mới*')
+  $aw = @('NewBtn', 'StopBtn', 'SendBtn', 'HistBtn') | ForEach-Object { $b = $pg.FindName($_); "$_=" + $(if ($b) { [math]::Round($b.ActualWidth, 1) } else { 'null' }) }
+  Write-Host ('T3 ActualWidth (cua so 260 px, Page ' + [math]::Round($pg.ActualWidth, 1) + '): ' + ($aw -join ' '))
+  # ActualWidth mot minh khong du: DockPanel khong co hep nut (MinWidth 60 giu DesiredSize) ma XEP CHONG len nhau khi het cho. Nen do them vi tri: hang nut phai nam gon trong DockPanel, khong nut nao de len nut khac
+  $dock = $pg.FindName('SendBtn').Parent
+  $rects = @('AttachBtn', 'CaptureBtn', 'HistBtn', 'NewBtn', 'StopBtn', 'SendBtn') | ForEach-Object { $b = $pg.FindName($_); $p0 = $b.TransformToAncestor($dock).Transform((New-Object Windows.Point 0, 0)); [pscustomobject]@{ n = $_; x = [math]::Round($p0.X, 1); w = [math]::Round($b.ActualWidth, 1) } }
+  $rs = @($rects | Sort-Object x)
+  $ov = 0; for ($i = 1; $i -lt $rs.Count; $i++) { $d = ($rs[$i - 1].x + $rs[$i - 1].w) - $rs[$i].x; if ($d -gt $ov) { $ov = $d } }
+  $over = [math]::Round(($rs[-1].x + $rs[-1].w) - $dock.ActualWidth, 1)
+  Write-Host ('T3 vi tri (DockPanel ' + [math]::Round($dock.ActualWidth, 1) + ' px): ' + (($rects | ForEach-Object { "$($_.n)@$($_.x)+$($_.w)" }) -join ' ') + ' | chong len nhau toi da ' + [math]::Round($ov, 1) + ' px; tran phai ' + $over + ' px')
+  Check 'T3: o 260 px cac nut khong de len nhau (chong <= 0.5 px) va khong tran ra ngoai DockPanel (<= 0.5 px)' ($ov -le 0.5 -and $over -le 0.5) (($rects | ForEach-Object { "$($_.n)@$($_.x)+$($_.w)" }) -join ' ')
+  Check 'T3: o 260 px ActualWidth cua NewBtn / StopBtn / SendBtn / HistBtn deu >= 20 (khong nut nao bi bop)' (@(@('NewBtn', 'StopBtn', 'SendBtn', 'HistBtn') | Where-Object { $b = $pg.FindName($_); $null -eq $b -or $b.ActualWidth -lt 20 }).Count -eq 0) ($aw -join ' ')
   Check 'T2: Dispatcher khong thay ngoai le nao suot khoi T1 / T2' ($null -eq $script:dErr) "$script:dErr"
   $w.Content = $null; $w.Close()
   M 'Shutdown' @()

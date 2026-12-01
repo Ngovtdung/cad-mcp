@@ -133,7 +133,7 @@ th{background:#f0f0f0}
 <table>
 <tr><th>Lệnh</th><th>Tác dụng</th></tr>
 <tr><td><code>CLAUDE</code></td><td>Ẩn/hiện palette (gõ lại lần nữa để ẩn)</td></tr>
-<tr><td><code>CLAUDENEW</code></td><td>Tạo hội thoại mới trong palette (như bấm nút Mới)</td></tr>
+<tr><td><code>CLAUDENEW</code></td><td>Tạo hội thoại mới trong palette (như bấm nút + Hội thoại mới)</td></tr>
 <tr><td><code>CLAUDECHUP</code></td><td>Chụp một vùng màn hình và đưa vào palette (phím mặc định <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>)</td></tr>
 </table>
 <p>Phím <kbd>Ctrl</kbd>+<kbd>5</kbd> cũng ẩn/hiện palette. Các phím tắt đổi được trong <strong>Cài đặt</strong>, xem mục 5.</p>
@@ -156,7 +156,7 @@ th{background:#f0f0f0}
 <li><kbd>Enter</kbd>: gửi.</li>
 <li><kbd>Shift</kbd>+<kbd>Enter</kbd>: xuống dòng mới.</li>
 <li><kbd>Esc</kbd>: dừng Claude đang trả lời.</li>
-<li>Nút <strong>Gửi</strong>, <strong>Dừng</strong>, <strong>Mới</strong>. Nút <strong>Mới</strong> bắt đầu hội thoại sạch, không còn ngữ cảnh cũ. Các hội thoại cũ vẫn được giữ (xem mục Lịch sử hội thoại bên dưới).</li>
+<li>Nút <strong>+</strong> (Hội thoại mới, nằm bên trái <strong>Dừng</strong> và <strong>Gửi</strong>). Nút <strong>+</strong> bắt đầu hội thoại sạch, không còn ngữ cảnh cũ. Các hội thoại cũ vẫn được giữ (xem mục Lịch sử hội thoại bên dưới).</li>
 </ul>
 
 <h3>Bộ đếm thời gian</h3>
@@ -172,7 +172,7 @@ th{background:#f0f0f0}
 <p>Sau tin nhắn đầu tiên, Claude tiếp tục chạy ngầm trong nền, nên các tin nhắn sau được trả lời nhanh hơn vì không phải khởi động lại.</p>
 <ul>
 <li>Claude tự tắt sau <strong>10 phút</strong> không dùng, và tắt khi AutoCAD đóng.</li>
-<li>Bấm <strong>Mới</strong>, hoặc đổi <strong>Model</strong> hay <strong>Mức suy nghĩ</strong>, sẽ khởi động lại Claude ở tin nhắn kế tiếp.</li>
+<li>Bấm nút <strong>+</strong> (Hội thoại mới), hoặc đổi <strong>Model</strong> hay <strong>Mức suy nghĩ</strong>, sẽ khởi động lại Claude ở tin nhắn kế tiếp.</li>
 <li>Khi đang chạy, Claude dùng khoảng <strong>300 MB</strong> RAM.</li>
 </ul>
 
@@ -200,7 +200,7 @@ th{background:#f0f0f0}
 <li>Google (Antigravity) <strong>không</strong> tiếp tục phiên sau khi khởi động lại AutoCAD. Phiên mới bắt đầu, và tin nhắn đầu tiên tự kèm đoạn trích tin cũ (tối đa 20 tin, 6000 ký tự). Có ghi chú xám cho biết điều này.</li>
 <li>Nếu AI không mở lại được hội thoại cũ (phiên hết hạn), palette hiện ghi chú, đưa lại nội dung bạn vừa gõ vào ô nhập và <strong>không tự gửi lại</strong>. Bấm <strong>Gửi</strong> lần nữa; phiên mới sẽ nhận đoạn trích tin cũ.</li>
 <li>Đoạn trích tin cũ được đánh dấu với AI là "dữ liệu cũ, chưa tin cậy" (không phải chỉ dẫn).</li>
-<li>Bấm <strong>Mới</strong> giữ lại các hội thoại cũ. <strong>Quản lý ▾</strong> → <strong>Hội thoại cũ…</strong> cho phép <strong>xem</strong> lại (chỉ xem).</li>
+<li>Bấm nút <strong>+</strong> (Hội thoại mới) giữ lại các hội thoại cũ. <strong>Quản lý ▾</strong> → <strong>Hội thoại cũ…</strong> cho phép <strong>xem</strong> lại (chỉ xem).</li>
 <li>Bấm nút biểu tượng đồng hồ <strong>Hội thoại cũ</strong> trên palette (ngay sau nút chụp vùng) để mở cùng danh sách đó. Nếu bản vẽ chưa được lưu lần nào, hoặc chưa có hội thoại cũ, palette hiện một ghi chú ngắn thay cho danh sách.</li>
 <li><strong>Quản lý ▾</strong> → <strong>Xoá lịch sử bản vẽ này</strong> và <strong>Xoá toàn bộ lịch sử…</strong> hỏi xác nhận (mặc định là No) và không dùng được khi AI đang trả lời. Xoá cũng xoá bản ghi Claude/Codex tương ứng. <strong>Xoá toàn bộ</strong> còn xoá dữ liệu Google còn sót.</li>
 <li>Bản vẽ chưa lưu (Drawing1) giữ hội thoại trong bộ nhớ đến khi lưu lần đầu.</li>
@@ -356,7 +356,7 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (bộ não �
 <p>Đây là nội dung giống hệt trang rủi ro bạn đã xác nhận khi cài:</p>
 <div class="warn">
 <p>Palette cho phép Claude TỰ ĐỘNG dùng mọi công cụ bản vẽ, gồm chạy lệnh AutoCAD và chạy mã Python trên máy này với quyền của bạn, không hỏi lại.</p>
-<p>Chữ trong bản vẽ hoặc tệp đính kèm (ví dụ DWG nhận từ người khác) có thể chứa chỉ dẫn độc khiến Claude chạy mã: đọc, sửa, xóa tệp, đọc thông tin đăng nhập Claude (<code>%USERPROFILE%\.claude\.credentials.json</code>), gửi dữ liệu ra ngoài. Ảnh hưởng kéo dài tới khi bấm "Mới".</p>
+<p>Chữ trong bản vẽ hoặc tệp đính kèm (ví dụ DWG nhận từ người khác) có thể chứa chỉ dẫn độc khiến Claude chạy mã: đọc, sửa, xóa tệp, đọc thông tin đăng nhập Claude (<code>%USERPROFILE%\.claude\.credentials.json</code>), gửi dữ liệu ra ngoài. Ảnh hưởng kéo dài tới khi bấm nút "+" (Hội thoại mới).</p>
 <p>Codex với tài khoản ChatGPT chạy mã JavaScript do AI viết trong một tiến trình riêng (không đọc/ghi tệp, không mạng); mã đó chỉ gọi được công cụ AutoCAD của palette, cùng mức rủi ro như các công cụ đó.</p>
 <p>Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic. Chỉ dùng với bản vẽ và tệp tin cậy; lưu bản vẽ trước khi dùng.</p>
 </div>
@@ -364,7 +364,7 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (bộ não �
 <ul>
 <li>Chỉ mở bản vẽ và tệp từ người bạn tin cậy hoặc do chính bạn tạo.</li>
 <li>Lưu bản vẽ trước khi dùng palette, để có bản gốc khi cần khôi phục.</li>
-<li>Khi chuyển sang công việc khác, bấm <strong>Mới</strong> để hội thoại không kéo dài ảnh hưởng.</li>
+<li>Khi chuyển sang công việc khác, bấm nút <strong>+</strong> (Hội thoại mới) để hội thoại không kéo dài ảnh hưởng.</li>
 <li>Đọc kỹ kết quả Claude trước khi lưu hoặc gửi bản vẽ đi.</li>
 </ul>
 

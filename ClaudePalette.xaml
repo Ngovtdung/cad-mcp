@@ -300,7 +300,7 @@
       <Button x:Name='HistBtn' Style='{StaticResource IconBtn}' Content='&#xE81C;' Margin='4,0,0,0' ToolTip='Hội thoại cũ của bản vẽ này (chỉ xem, AI không nhận)'/>
       <Button x:Name='SendBtn' DockPanel.Dock='Right' Content='Gửi' ToolTip='Gửi (Enter)'/>
       <Button x:Name='StopBtn' DockPanel.Dock='Right' Content='Dừng' Margin='0,0,4,0' IsEnabled='False' ToolTip='Dừng (Esc)'/>
-      <Button x:Name='NewBtn' DockPanel.Dock='Right' Content='Mới' Margin='0,0,4,0' ToolTip='Hội thoại mới'/>
+      <Button x:Name='NewBtn' Style='{StaticResource IconBtn}' DockPanel.Dock='Right' Content='&#xE710;' Margin='0,0,4,0' ToolTip='Hội thoại mới (giữ hội thoại cũ; xem lại bằng nút ⟲)'/>
     </DockPanel>
   </StackPanel>
 
