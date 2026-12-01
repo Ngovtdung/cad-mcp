@@ -98,8 +98,23 @@ def lock():
     print(f"{LOCK}: {len(lines)} gói")
 
 
+def _cached(req):
+    """Mọi dòng 'tên==bản --hash=sha256:...' của req đã có wheel trong WHEELS đúng hash -> khỏi tải (build không cần mạng; vẫn cài --require-hashes)."""
+    n = 0
+    for line in Path(req).read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^([A-Za-z0-9_.-]+)==(\S+) --hash=sha256:([0-9a-f]{64})$", line.strip())
+        if not m:
+            continue
+        n += 1
+        stem = m.group(1).replace("-", "_").lower() + "-" + m.group(2) + "-"
+        if not any(w.name.lower().startswith(stem) and sha256(w) == m.group(3) for w in WHEELS.glob("*.whl")):
+            return False
+    return n > 0
+
+
 def _pip_target(req, target):
-    pip("download", "--only-binary=:all:", "--no-deps", "--require-hashes", "-d", str(WHEELS), "-r", str(req))
+    if not (WHEELS.is_dir() and _cached(req)):
+        pip("download", "--only-binary=:all:", "--no-deps", "--require-hashes", "-d", str(WHEELS), "-r", str(req))
     # --target: không chạy pywin32_postinstall (không đăng ký COM, không chép vào System32); --no-compile: không .pyc mang đường dẫn máy build
     pip("install", "--no-index", "--find-links", str(WHEELS), "--only-binary=:all:", "--no-deps", "--require-hashes",
         "--no-compile", "--no-warn-script-location", "--target", str(target), "-r", str(req))

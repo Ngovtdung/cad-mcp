@@ -9,3 +9,9 @@ logs/
 .vs/
 # thu muc stage/dist do installer\pack_setup.py / build_python.py tao (C:\Autodesk\dist) va ban build trong cay nguon
 dist/
+history/
+# probe/local (khop voi .git/info/exclude)
+tests/probe/
+docs/probe/
+installer/needles.local.txt
+docs/resume-*.md

@@ -1,10 +1,33 @@
 # ClaudeCAD
 
-ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.1.1) là một palette trong AutoCAD để trò chuyện với Claude AI. Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc và sửa bản vẽ đang mở.
+ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.2) là một palette trong AutoCAD để trò chuyện với Claude AI, Codex hoặc Google (Antigravity). Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc và sửa bản vẽ đang mở.
+
+## Có gì mới ở 3.3.2
+
+- Mỗi bản vẽ giữ hội thoại riêng. Mở lại bản vẽ, kể cả sau khi đóng và mở lại AutoCAD, palette hiện các tin nhắn cũ mờ giữa hai đường phân cách.
+- Claude và Codex tiếp tục cùng một hội thoại AI sau khi khởi động lại AutoCAD, nên AI vẫn nhớ ngữ cảnh.
+- Google (Antigravity) không tiếp tục phiên sau khi khởi động lại AutoCAD. Phiên mới bắt đầu, và tin nhắn đầu tiên tự kèm đoạn trích tin cũ (tối đa 20 tin, 6000 ký tự). Có ghi chú xám cho biết điều này.
+- Nếu AI không mở lại được hội thoại cũ (phiên hết hạn), palette hiện ghi chú, đưa lại nội dung bạn vừa gõ vào ô nhập và không tự gửi lại. Bấm **Gửi** lần nữa; phiên mới sẽ nhận đoạn trích tin cũ.
+- Đoạn trích tin cũ được đánh dấu với AI là "dữ liệu cũ, chưa tin cậy" (không phải chỉ dẫn).
+- Bấm **Mới** giữ lại các hội thoại cũ. **Quản lý ▾ → Hội thoại cũ…** cho phép xem lại (chỉ xem).
+- Nút biểu tượng đồng hồ **Hội thoại cũ** (ngay sau nút chụp vùng trên palette) mở danh sách hội thoại cũ của bản vẽ này, chỉ để xem. Tooltip: "Hội thoại cũ của bản vẽ này (chỉ xem, AI không nhận)". Nếu bản vẽ chưa lưu lần nào hoặc chưa có hội thoại cũ, palette hiện một ghi chú ngắn thay cho danh sách.
+- **Quản lý ▾ → Xoá lịch sử bản vẽ này** và **Xoá toàn bộ lịch sử…** hỏi xác nhận (mặc định là No) và không dùng được khi AI đang trả lời. Xoá cũng xoá bản ghi Claude/Codex tương ứng. **Xoá toàn bộ** còn xoá dữ liệu Google còn sót.
+- Bản vẽ chưa lưu (Drawing1) giữ hội thoại trong bộ nhớ đến khi lưu lần đầu.
+- Nếu cùng một bản vẽ mở ở hai cửa sổ AutoCAD, chỉ cửa sổ mở trước ghi lịch sử; cửa sổ thứ hai chỉ giữ hội thoại trong bộ nhớ.
+- Chạy Setup từ cửa sổ PowerShell 7 không còn làm hỏng bước cài CLI hay kiểm tra chữ ký (sửa từ 3.3.1).
+- Nếu một nút hoặc menu của palette gặp lỗi nội bộ, palette hiện ghi chú "Lỗi palette: …" thay vì làm AutoCAD bị treo.
+
+## Có gì mới ở 3.3.1
+
+- "Gửi đè" với Google nay hoạt động.
+- Hai bản vẽ cùng dùng Google không còn chặn nhau.
+- Khi Google thử dùng công cụ ngoài AutoCAD, dòng đỏ nêu rõ tên công cụ; lượt kế tiếp nhắc Google chỉ dùng công cụ AutoCAD.
+- Đăng nhập Google không cần dán mã.
+- Lệnh `/logout` đăng xuất Google.
 
 ## Chức năng
 
-- Trò chuyện với Claude ngay trong AutoCAD, ra lệnh để Claude vẽ hoặc sửa bản vẽ.
+- Trò chuyện ngay trong AutoCAD, ra lệnh để bộ não (Claude, Codex hoặc Google Antigravity) vẽ hoặc sửa bản vẽ. Skill dùng chung cho cả ba.
 - Hỏi về bản vẽ, ví dụ liệt kê layer, đổi màu đối tượng, viết một đoạn lệnh.
 - Làm việc với nhiều bản vẽ; mỗi bản vẽ có hội thoại riêng.
 - Đính kèm ảnh, PDF, tệp văn bản và Excel vào câu hỏi; chụp một vùng màn hình và đưa vào palette.
@@ -15,12 +38,12 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.1.1) là một palette trong Au
 
 - Windows 10 bản 1809 trở lên, hoặc Windows 11, máy 64-bit.
 - AutoCAD 2018 trở lên. Không hỗ trợ AutoCAD LT.
-- Tài khoản Claude hoặc API key.
+- Tài khoản của bộ não bạn chọn: tài khoản Claude hoặc API key; tài khoản ChatGPT hoặc API key OpenAI (Codex); hoặc tài khoản Google AI Pro/Ultra (Google, qua Antigravity). Không cần API key cho Google.
 - Kết nối Internet. Không cần Claude Desktop.
 
 ## Cài đặt
 
-1. Chạy `cad-mcp-setup-3.1.1.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
+1. Chạy `cad-mcp-setup-3.3.2.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
 2. Đóng AutoCAD trước khi cài. Nếu Setup báo AutoCAD đang chạy, đóng AutoCAD rồi bấm **Retry**.
 3. Đánh dấu ô "Tôi hiểu rủi ro trên và chỉ dùng palette với bản vẽ, tệp tin cậy" để bấm **Tiếp**.
 4. Cài cho người dùng hiện tại, không cần quyền quản trị. Nếu Setup không tự cài được Claude Code, làm theo hướng dẫn chính thức của Anthropic.
@@ -29,26 +52,42 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.1.1) là một palette trong Au
 ## Cách dùng
 
 - **Đăng nhập** (trong **Cài đặt**): **Tài khoản Claude** (mặc định) thì chọn **Đăng nhập Claude** khi Setup hỏi, hoặc gõ `/login` trong palette. **API key** thì nhập bằng nút **Dán & lưu**; key được mã hoá và lưu trên máy này. Đăng nhập báo lỗi 403 nghĩa là tổ chức đang chặn Claude Code; liên hệ quản trị viên CNTT.
+- **Chọn bộ não** (trong **Cài đặt**, combo **Nhà cung cấp**): **Claude**, **Codex** hoặc **Google** (Antigravity). Đổi nhà cung cấp thì hội thoại mới bắt đầu.
+  - **Codex**: bấm **Quản lý ▾** → **Đăng nhập Codex…** (hoặc gõ `/login`). Trình duyệt mở ra, bạn tự đăng nhập bằng tài khoản ChatGPT.
+  - **Google**: gõ `/login`. Palette đăng nhập ngầm: không có cửa sổ console và không phải dán mã. Trình duyệt mở ra, bạn tự đăng nhập bằng tài khoản Google AI Pro/Ultra. Đăng nhập này dùng chung với Antigravity IDE trên cùng tài khoản Windows; nếu máy đã đăng nhập Antigravity IDE thì không cần làm gì thêm. Sau 5 phút chưa xong thì đăng nhập tự huỷ; gõ `/login` lần nữa để huỷ ngay. Nếu Google vẫn đòi mã, gõ `/login code` để đăng nhập thủ công (mở cửa sổ console, dán mã từ trang Google).
+  - **Đăng xuất Google**: gõ `/logout`. Palette hỏi xác nhận. Đăng xuất cũng làm Antigravity IDE trên tài khoản Windows này bị đăng xuất.
 - **Gửi yêu cầu**: gõ trong ô chat, **Enter** để gửi, **Shift+Enter** xuống dòng, **Esc** dừng Claude. Ví dụ: "Liệt kê các layer trong bản vẽ này", "Đổi màu các đối tượng này sang đỏ".
-- **Mới** bắt đầu hội thoại sạch, không còn ngữ cảnh cũ. Gợi ý trong `goi_y.txt`: bấm đúp để gửi luôn.
+- **Mới** bắt đầu hội thoại sạch, không còn ngữ cảnh cũ. Các hội thoại cũ vẫn được giữ; xem **Quản lý ▾ → Hội thoại cũ…**. Gợi ý trong `goi_y.txt`: bấm đúp để gửi luôn.
 - **Mẹo**: **Model** và **Mức suy nghĩ** (trong Cài đặt): mức cao trả lời kỹ hơn nhưng chậm, câu hỏi nhanh nên chọn low hoặc medium. Bật **Kèm đối tượng chọn** để gửi kèm đối tượng đang chọn trong AutoCAD. Phím chụp vùng Ctrl+Shift+X và ẩn/hiện palette Ctrl+5 chỉ hoạt động khi AutoCAD ở phía trước; nếu Ctrl+Shift+X làm UniKey đổi kiểu gõ, đổi sang Ctrl+Shift+Q trong Cài đặt. Trước khi gửi, kiểm tra đúng bản vẽ đang hoạt động. Đính kèm bằng kéo thả hoặc Ctrl+V, tối đa 10 tệp và 15 MB mỗi tin nhắn.
 - **An toàn**: Claude tự chạy lệnh AutoCAD và mã trên máy với quyền của bạn, không hỏi lại. Chỉ dùng với bản vẽ và tệp tin cậy, lưu bản vẽ trước khi dùng, và đọc kỹ kết quả trước khi lưu. Bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic. Chữ trong bản vẽ có thể chứa chỉ dẫn giả; khi chuyển sang việc khác, bấm **Mới**.
 
 ## Skill
 
-Skill là tệp `SKILL.md` hướng dẫn Claude cách làm một việc lặp lại trong AutoCAD.
+Skill là tệp `SKILL.md` hướng dẫn bộ não cách làm một việc lặp lại trong AutoCAD. Skill dùng chung cho cả ba bộ não (Claude, Codex, Google). Skill nằm ở `%LOCALAPPDATA%\cad-mcp\.claude\skills\<tên>\SKILL.md`.
+
+Khi yêu cầu khớp mô tả skill, bộ não tự gọi công cụ `load_skill` của máy chủ AutoCAD để đọc skill rồi làm theo. Sửa mô tả skill có hiệu lực ở lượt hỏi kế tiếp.
 
 Trong **Cài đặt**, dòng **Skill** hiện trạng thái (chưa có skill, số skill, hoặc đang tắt). Bấm **Quản lý ▾** để mở menu:
 
 - **Mở thư mục skill**: mở thư mục skill trong Explorer.
 - **Tạo skill mới**: tạo mẫu skill và mở bằng Notepad để bạn sửa.
 - **Nạp skill…**: chọn tệp SKILL.md hoặc gói .zip; palette hiện hộp xác nhận trước khi chép.
+- **Kiểm tra skill**: liệt kê skill dùng được (✓), skill bị bỏ kèm lý do (✗, màu vàng), bản nháp chờ duyệt và dòng tổng.
+
+Skill lỗi hoặc do tài khoản Windows khác tạo sẽ bị bỏ riêng; các skill còn lại vẫn dùng được. Dòng **Skill** trong **Cài đặt** báo số lỗi, và palette hiện dòng đỏ với lý do khi bộ não gọi skill bị lỗi.
 
 Gọi skill bằng `/tên-skill nội dung cần làm`. Có thể nhờ Claude soạn skill trong khung chat; bản nháp chỉ được nạp sau khi bạn đọc và xác nhận. Chỉ nạp skill từ nguồn tin cậy. Skill có thể hướng Claude chạy lệnh và mã trên máy bạn.
 
+## Quyền riêng tư / Lưu ý
+
+- Lịch sử được lưu dạng văn bản thuần trong `%LOCALAPPDATA%\cad-mcp\history\`, chỉ trong hồ sơ người dùng của bạn, không bao giờ nằm cạnh tệp DWG. Khoá và token được che trước khi ghi. Không gõ mật khẩu vào khung chat.
+- Đổi bộ não (nhà cung cấp) sẽ gửi đoạn trích những gì bạn đã gõ tới nhà cung cấp mới.
+- Bản ghi Claude nằm trong `%USERPROFILE%\.claude` không bị xoá khi gỡ cài đặt. Nếu bạn đặt biến `CLAUDE_CONFIG_DIR`, palette không xoá được bản ghi Claude ở đó và sẽ hiện ghi chú.
+- Gỡ cài đặt sẽ xoá `%LOCALAPPDATA%\cad-mcp\history\`.
+
 ## Gỡ cài đặt
 
-Đóng AutoCAD, rồi vào **Start Menu** → **Claude AI cho AutoCAD** → **Gỡ cài đặt Claude AI cho AutoCAD**. Skill và `goi_y.txt` của bạn được giữ lại.
+Đóng AutoCAD, rồi vào **Start Menu** → **Claude AI cho AutoCAD** → **Gỡ cài đặt Claude AI cho AutoCAD**. Skill và `goi_y.txt` của bạn được giữ lại. Lịch sử hội thoại trong `%LOCALAPPDATA%\cad-mcp\history\` bị xoá.
 
 ## Hướng dẫn chi tiết
 

@@ -7,14 +7,15 @@ param(
     [Parameter(Mandatory = $true)][ValidateSet('install', 'verify', 'status')][string]$Mode,
     [string]$Path
 )
+$env:PSModulePath = "$PSHOME\Modules"   # Setup chay tu pwsh 7 thua PSModulePath cua PS7 -> powershell.exe 5.1 nap nham module 7.x (mat Get-FileHash / Get-AuthenticodeSignature); chi dung module cua 5.1
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Signer = 'Anthropic, PBC'
 
 # Bien chon cach xac thuc cua Claude Code. PHAI trung tap literal AuthPrefixes/AuthNames trong Attachments.cs (IsAuthVar);
 # tests\test_spawn_sites.py so hai ben. Chi dung cho -Mode status (xoa khoi env cua tien trinh con, khong dung env cua chinh script nay).
-$AuthPrefixes = @('ANTHROPIC_', 'CLAUDE_CODE_USE_', 'CLAUDE_CODE_OAUTH_')
-$AuthNames = @('AWS_BEARER_TOKEN_BEDROCK', 'CLAUDE_API_KEY')
+$AuthPrefixes = @('ANTHROPIC_', 'CLAUDE_CODE_USE_', 'CLAUDE_CODE_OAUTH_', 'OPENAI_', 'CODEX_', 'AZURE_OPENAI_', 'GEMINI_', 'GOOGLE_GENAI_', 'GOOGLE_CLOUD_', 'GOOGLE_GEMINI_', 'GOOGLE_VERTEX_', 'VERTEX_')
+$AuthNames = @('AWS_BEARER_TOKEN_BEDROCK', 'CLAUDE_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_APPLICATION_CREDENTIALS')
 function Test-AuthVar([string]$Name) {
     foreach ($x in $AuthPrefixes) { if ($Name.StartsWith($x, [StringComparison]::OrdinalIgnoreCase)) { return $true } }
     foreach ($x in $AuthNames) { if ([string]::Equals($Name, $x, [StringComparison]::OrdinalIgnoreCase)) { return $true } }

@@ -3,7 +3,7 @@
 # Moi anh PHAI duoc nguoi xem xet truoc khi dua vao HDSD.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File shots.ps1 [-Exe <setup.exe>] [-OutDir <thu muc anh>]
 param(
-    [string]$Exe = 'C:\Autodesk\dist\cad-mcp-setup-3.1.1.exe',
+    [string]$Exe = 'C:\Autodesk\dist\cad-mcp-setup-3.3.0.exe',
     [string]$OutDir = 'C:\Autodesk\cad-mcp\installer\docs\img'
 )
 $ErrorActionPreference = 'Stop'
