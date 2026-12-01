@@ -10,4 +10,6 @@ if not exist "%OUT%" mkdir "%OUT%"
   "%~dp0..\Attachments.cs" "%~dp0..\Providers.cs" "%~dp0..\Hotkeys.cs" "%~dp0..\History.cs" "%~dp0AttachTests.cs" "%~dp0SkillSharedTests.cs" "%~dp0AgyTests.cs" "%~dp0ProviderTests.cs" "%~dp0ProviderTests2.cs" "%~dp0HistoryTests.cs" || exit /b 1
 python -I -B "%~dp0mkfixtures.py" "%OUT%\fixtures" || exit /b 1
 python -I -B "%~dp0test_save_skill.py" --emit "%OUT%\emit" || exit /b 1
-"%OUT%\AttachTests.exe" "%OUT%\fixtures" "%~dp0.." "%OUT%\emit"
+"%OUT%\AttachTests.exe" "%OUT%\fixtures" "%~dp0.." "%OUT%\emit" || exit /b 1
+rem net46 passed: now the same history tests on .NET 10 / .NET 8 (tests\run-tests-net.cmd), so they cannot be forgotten
+call "%~dp0run-tests-net.cmd" || exit /b 1

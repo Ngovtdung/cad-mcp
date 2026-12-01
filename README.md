@@ -1,6 +1,14 @@
 # ClaudeCAD
 
-ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.2) là một palette trong AutoCAD để trò chuyện với Claude AI, Codex hoặc Google (Antigravity). Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc và sửa bản vẽ đang mở.
+ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong AutoCAD để trò chuyện với Claude AI, Codex hoặc Google (Antigravity). Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc và sửa bản vẽ đang mở.
+
+## Có gì mới ở 3.3.3
+
+- Sửa lỗi: hội thoại trong bản vẽ mới chưa lưu (Drawing1) bị mất nếu bạn lưu bản vẽ rồi đóng bản vẽ (hoặc thoát AutoCAD) mà không gửi thêm tin nhắn nào. Nay hội thoại được ghi vào lịch sử ngay khi bản vẽ được lưu.
+- Bản vẽ chưa lưu: palette hiện một lần thông báo "Bản vẽ chưa lưu: hội thoại sẽ được lưu vào lịch sử khi bạn lưu bản vẽ."
+- Lưu một bản vẽ mới thành tệp .dwg đã có lịch sử không còn trộn hội thoại mới vào hội thoại cũ.
+- AutoCAD 2025–2027: đường dẫn bản vẽ có dấu ":" lạc không còn tạo khoá lịch sử sai.
+- Nếu không bật được lịch sử hoặc không ghi được, palette nêu lý do thay vì lỗi thầm lặng.
 
 ## Có gì mới ở 3.3.2
 
@@ -43,7 +51,7 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.2) là một palette trong Au
 
 ## Cài đặt
 
-1. Chạy `cad-mcp-setup-3.3.2.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
+1. Chạy `cad-mcp-setup-3.3.3.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
 2. Đóng AutoCAD trước khi cài. Nếu Setup báo AutoCAD đang chạy, đóng AutoCAD rồi bấm **Retry**.
 3. Đánh dấu ô "Tôi hiểu rủi ro trên và chỉ dùng palette với bản vẽ, tệp tin cậy" để bấm **Tiếp**.
 4. Cài cho người dùng hiện tại, không cần quyền quản trị. Nếu Setup không tự cài được Claude Code, làm theo hướng dẫn chính thức của Anthropic.
@@ -81,6 +89,7 @@ Gọi skill bằng `/tên-skill nội dung cần làm`. Có thể nhờ Claude s
 ## Quyền riêng tư / Lưu ý
 
 - Lịch sử được lưu dạng văn bản thuần trong `%LOCALAPPDATA%\cad-mcp\history\`, chỉ trong hồ sơ người dùng của bạn, không bao giờ nằm cạnh tệp DWG. Khoá và token được che trước khi ghi. Không gõ mật khẩu vào khung chat.
+- Lịch sử gắn với bản vẽ đã lưu: bản vẽ mới (chưa lưu lần nào) sẽ được ghi vào lịch sử khi bạn lưu (Ctrl+S, Lưu thành, hoặc bấm Có khi được hỏi lưu lúc đóng bản vẽ hoặc thoát AutoCAD). Đóng mà không lưu thì hội thoại không được giữ.
 - Đổi bộ não (nhà cung cấp) sẽ gửi đoạn trích những gì bạn đã gõ tới nhà cung cấp mới.
 - Bản ghi Claude nằm trong `%USERPROFILE%\.claude` không bị xoá khi gỡ cài đặt. Nếu bạn đặt biến `CLAUDE_CONFIG_DIR`, palette không xoá được bản ghi Claude ở đó và sẽ hiện ghi chú.
 - Gỡ cài đặt sẽ xoá `%LOCALAPPDATA%\cad-mcp\history\`.

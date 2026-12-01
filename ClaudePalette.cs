@@ -56,6 +56,7 @@ namespace ClaudeCad
                     Func<string> name;
                     if (d != null) name = () => d.Name; else name = () => null;
                     u = new ClaudeUi(name, ++serial);
+                    try { if (d != null) u.WatchSave(d.Database); } catch (Exception) { }   // 3.3.2: SaveComplete -> ghi dồn lịch sử của bản vẽ chưa lưu
                     uis[k] = u;
                 }
                 return u;
@@ -487,7 +488,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         string sessionId;                 // F4: không còn tệp session. 3.3.2: id nạp từ <Home>\history khi mở bản vẽ (D9), chỉ gán qua SetSession (D13)
         bool sidFromDisk;                 // sessionId nạp từ tệp lịch sử (D9): bên chỉ đọc phải bỏ (I1.1). Chỉ đọc / ghi trong sessionGate
         // 3.3.2 lịch sử theo bản vẽ (docs\spec-chat-history.md, lô B2). Một History (tay ghi) mỗi ClaudeUi, mở lười ở bản ghi u trong Send (I1.1). Hai khoá CÓ lồng nhau, chỉ theo chiều histGate -> sessionGate (HistRekey); SetSession / HistRoCheck nhả khoá này trước khi lấy khoá kia, không bao giờ lồng ngược
-        static string histDir; static bool histInited;
+        static string histDir, histInitWhy; static bool histInited;   // histInitWhy: ex.Message của History.Init khi lỗi (ghi chú cho người dùng)
         static readonly object histInitGate = new object();
         readonly object histGate = new object();
         History hist;                     // null = chưa mở tay ghi
@@ -497,6 +498,11 @@ Zoom toàn bộ bản vẽ rồi lưu file
         volatile bool recapPending;       // D12: lượt kế mở PHIÊN MỚI và cần trích tin cũ (D9 khác provider, D10 đổi provider, D11 mất phiên). Mới = false
         string histRoWhy;                 // câu ghi chú khi chỉ đọc (một lần)
         readonly List<HRec> histRam = new List<HRec>();
+        static int histWipeEpoch;         // tăng mỗi khi "Xoá toàn bộ lịch sử" được xác nhận: RAM của ui đã Shutdown (histShut) từ trước đó bị bỏ, không ghi ra tệp khi SaveComplete tới
+        int shutEpoch;                    // histWipeEpoch lúc Shutdown đặt histShut
+        bool histShut;                    // (trong histGate) Shutdown đã chạy khi bản vẽ còn chưa lưu mà RAM còn bản ghi: SaveComplete (nếu người dùng trả lời "Có") ghi dồn nốt rồi gỡ đăng ký
+        bool histRamNoted;               // đã ghi chú "bản vẽ chưa lưu" (mỗi ClaudeUi một lần; chỉ luồng UI, ở Send)
+        Autodesk.AutoCAD.DatabaseServices.Database saveDb;   // CSDL của bản vẽ đã đăng ký SaveComplete (WatchSave); Shutdown gỡ
 
         public ClaudeUi() : this(null, 0) { }
 
@@ -646,7 +652,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             manage.MouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                Guard(() => { skillMenu.PlacementTarget = manage; skillMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; skillMenu.IsOpen = true; });
+                Guard(() => { AnchorMenu(skillMenu, manage, false, Page.ActualWidth - 8); skillMenu.IsOpen = true; });
             };
             ((MenuItem)Page.FindName("MenuOpenSkills")).Click += (s, e) => Guard(() => OpenSkillFolder());
             ((MenuItem)Page.FindName("MenuNewSkill")).Click += (s, e) => Guard(() => NewSkillFile());
@@ -1558,13 +1564,58 @@ Zoom toàn bộ bản vẽ rồi lưu file
         }
 
         // bong bóng tin nhắn user trong log: chữ + chip tệp (không có ×)
-        UIElement UserBubble(string prompt, IList<Attachment> sent)
+        UIElement UserBubble(string prompt, IList<Attachment> sent, bool restored = false)
         {
             var body = new StackPanel();
             if (prompt != "") body.Children.Add(Msg(prompt, null));
             if (sent.Count > 0) body.Children.Add(ChipPanel(sent, false));
+            if (prompt != "") body.Children.Add(MsgActions(prompt, restored));
             return new Border { Background = Bubble, BorderBrush = BubbleEdge, BorderThickness = new Thickness(2, 0, 0, 0),
-                Padding = new Thickness(8, 4, 6, 4), Margin = new Thickness(0, 10, 0, 2), Child = body };
+                Padding = new Thickness(8, 4, 6, prompt != "" ? 2 : 4), Margin = new Thickness(0, 10, 0, 2), Child = body };
+        }
+
+        // Hàng nút dưới tin nhắn user (UI-3): Gửi lại / Sửa rồi gửi lại / Sao chép (tin khôi phục: chỉ Sửa + Sao chép). Chữ lấy từ chính bong bóng (tin cũ khôi phục: chữ đã Redact trong tệp lịch sử).
+        // Gửi lại và Sửa KHÔNG sửa / rẽ nhánh lịch sử cũ: mỗi lần là lượt MỚI nối vào cuối (phiên của CLI không cắt bớt được)
+        Style retryStyle;
+        UIElement MsgActions(string text, bool restored)
+        {
+            if (retryStyle == null)
+            {   // Gửi lại mờ đi khi đang có lượt chạy (stopBtn bật = đang bận, cùng trạng thái với nút Dừng)
+                retryStyle = new Style(typeof(Button), (Style)Page.FindResource("MsgAct"));
+                var dt = new DataTrigger { Binding = new System.Windows.Data.Binding("IsEnabled") { Source = stopBtn }, Value = true };
+                dt.Setters.Add(new Setter(UIElement.IsEnabledProperty, false));
+                retryStyle.Triggers.Add(dt);
+            }
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var retry = new Button { Name = "MsgRetry", Content = "", ToolTip = "Gửi lại", Style = retryStyle };
+            var edit = new Button { Name = "MsgEdit", Content = "", ToolTip = "Sửa rồi gửi lại", Style = (Style)Page.FindResource("MsgAct") };
+            var copy = new Button { Name = "MsgCopy", Content = "", ToolTip = "Sao chép", Style = (Style)Page.FindResource("MsgAct") };
+            retry.Click += (s, e) => Guard(() => RetryMsg(text));
+            edit.Click += (s, e) => Guard(() => { filling = true; input.Text = text; filling = false; input.CaretIndex = input.Text.Length; input.Focus(); });   // KHÔNG gửi; filling: danh sách gợi ý không bị lọc theo tin nhắn (như bấm gợi ý)
+            copy.Click += (s, e) => Guard(() =>
+            {
+                try { Clipboard.SetText(text); }
+                catch (Exception) { Note("Không sao chép được (clipboard đang bận), thử lại.", HorizontalAlignment.Left); }
+            });
+            if (!restored) row.Children.Add(retry);
+            row.Children.Add(edit); row.Children.Add(copy);
+            return row;
+        }
+
+        // Gửi lại đúng như người dùng gõ chữ rồi Enter, không kèm tệp: chữ đang soạn và tệp đang chờ được giữ nguyên. Đang có lượt chạy thì không làm gì (nút đã mờ)
+        void RetryMsg(string text)
+        {
+            if (turn != null || text == "") return;
+            string draft = input.Text;
+            var keep = pending.ToList();
+            pending.Clear();
+            try { Send(text); }
+            finally
+            {
+                if (draft.Length > 0 && input.Text.Length == 0) input.Text = draft;
+                pending.InsertRange(0, keep);
+                RefreshChips();
+            }
         }
 
         // Đối tượng đang chọn trong CAD. Tách hàm riêng: chỉ nạp API AutoCAD khi thực sự gọi
@@ -1691,6 +1742,9 @@ Zoom toàn bộ bản vẽ rồi lưu file
             string recap = wantRecap ? HistRecap(false) : null;   // C2: dựng TRƯỚC khi ghi u của câu đang gửi (câu hiện tại không bao giờ thành "tin cũ")
             HistAdd(new HRec { T = "u", Text = prompt, Att = sent.Select(a => new HAtt { N = a.Name, K = a.Kind, B = a.Bytes }).ToList() });
             HistRoCheck();
+            string histMode;   // perf "hist" (spec-332-history-net 3.2): chỉ mã file | ram | ro | off
+            lock (histGate) histMode = !histOn ? "off" : histRo ? "ro" : histKey == null ? "ram" : "file";
+            if (histMode == "ram" && !histRamNoted) { histRamNoted = true; Note("Bản vẽ chưa lưu: hội thoại sẽ được lưu vào lịch sử khi bạn lưu bản vẽ.", HorizontalAlignment.Left); }
             string full = prompt == "" ? "Xem các tệp đính kèm." : (slashPrompt ?? prompt);  // khung chat (UserBubble) vẫn hiện đúng chữ người dùng gõ
             if (!string.IsNullOrEmpty(dn)) full = "[Bản vẽ làm việc: " + DocLabel(dn) + "]\n" + full;  // SafeName: tên bản vẽ có thể có ký tự phá nhãn
             if ((string)withSel.SelectedItem == "Có")
@@ -1710,7 +1764,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             steps = 0;
             last = null;
             var t = NewTurn(full, sent);
-            t.Typed = prompt; t.WantRecap = wantRecap; t.Recap = recap;
+            t.Typed = prompt; t.WantRecap = wantRecap; t.Recap = recap; t.Perf.Hist = histMode;
             if (recap != null) { t.Perf.RecapCh = recap.Length; Note("Đã gửi kèm trích " + RecapCount(recap) + " tin cũ cho AI (dữ liệu cũ, chưa tin cậy).", HorizontalAlignment.Left); }
             try { StartTurn(t, false); }
             catch (Exception ex)
@@ -2984,9 +3038,96 @@ Zoom toàn bộ bản vẽ rồi lưu file
             try { var t = turn; if (t != null) t.Abort = "stopped"; turn = null; KillLive(); } catch (Exception) { }
             try { var h = hidden; if (h != null && ReferenceEquals(h.Owner, this)) Finish(h, LoginOutcome.Cancel, null); } catch (Exception) { }   // 3.3.1: thoát AutoCAD / đóng bản vẽ -> kill đăng nhập ẩn (không ghi chú). KILL_ON_JOB_CLOSE lo phần còn lại nếu AutoCAD chết đột ngột
             try { jobs.CompleteAdding(); } catch (Exception) { }  // luồng đọc tệp thoát khi hàng đợi cạn
-            try { lock (histGate) { var h = hist; hist = null; histOn = false; if (h != null) h.Shutdown(); } } catch (Exception) { }  // D4: ghi bù cờ bẩn; vẫn lỗi thì xoá tệp; nhả khoá (instance chỉ đọc không đụng tệp)
+            // spec-332-history-net 3.1: bản vẽ chưa lưu lúc chat nhưng ĐÃ có đường dẫn khi đóng / thoát -> ghi dồn RAM ra tệp trước khi tắt lịch sử (DocumentToBeDestroyed và QuitWillStart đều vào đây khi Document còn sống). Chưa lưu thì tên vẫn DrawingN.dwg -> Key null -> bỏ
+            try
+            {
+                bool unsaved;
+                lock (histGate) unsaved = histKey == null && histRam.Count > 0;
+                if (unsaved)
+                {
+                    string dn = null;
+                    try { dn = docName(); } catch (Exception) { }
+                    HistRekey(dn);
+                    lock (histGate) { if (histKey != null && !histRo) HistWriter(); }
+                }
+            }
+            catch (Exception) { }
+            bool watch = false;   // RAM còn bản ghi mà bản vẽ vẫn chưa lưu: giữ đăng ký SaveComplete (thoát AutoCAD: Shutdown có thể chạy TRƯỚC hộp "Lưu thay đổi?"); đóng không lưu thì đăng ký chết cùng Database
+            try { lock (histGate) { var h = hist; hist = null; if ((histOn || histShut) && histKey == null && histRam.Count > 0) { if (!histShut) shutEpoch = histWipeEpoch; histShut = true; watch = true; } histOn = false; if (h != null) h.Shutdown(); } } catch (Exception) { }  // D4: ghi bù cờ bẩn; vẫn lỗi thì xoá tệp; nhả khoá (instance chỉ đọc không đụng tệp)
+            if (!watch) Unwatch();
             DeletePin();
             DeleteAttDir();
+        }
+
+        // spec-332-history-net 3.1 (bổ sung): đăng ký Database.SaveComplete của bản vẽ này (Commands.Ui gọi một lần, luồng UI). Lý do: thoát AutoCAD + "Lưu thay đổi? Có" thì QuitWillStart có thể
+        // chạy Shutdown TRƯỚC hộp lưu (tên còn DrawingN) -> RAM mất. Gỡ trong Shutdown
+        internal void WatchSave(Autodesk.AutoCAD.DatabaseServices.Database db)
+        {
+            try { if (db != null) { db.SaveComplete += OnSaveComplete; saveDb = db; } } catch (Exception) { }
+        }
+
+        // Chạy trên luồng chính của AutoCAD (= luồng UI của palette): HistRekey / HistWriter chạy đúng luồng như ở Send. Không bao giờ ném vào AutoCAD.
+        // Chỉ .dwg thật (bỏ autosave .sv$, .bak, .dxf): bản vẽ chưa lưu lần đầu có tên -> ghi dồn RAM ra tệp lịch sử
+        void OnSaveComplete(object sender, Autodesk.AutoCAD.DatabaseServices.DatabaseIOEventArgs e)
+        {
+            try { OnSaved(e.FileName); } catch (Exception) { }
+        }
+
+        void Unwatch()
+        {
+            try { if (saveDb != null) saveDb.SaveComplete -= OnSaveComplete; } catch (Exception) { }
+            saveDb = null;
+        }
+
+        // Phần việc của OnSaveComplete, tách ra để harness (không dựng được DatabaseIOEventArgs) gọi qua reflection. CHỈ tin e.FileName để lọc đuôi .dwg:
+        // lưu bản sao ra .dwg khác cũng bắn SaveComplete với tên khác tên bản vẽ -> nhánh sống hoãn sang OnSavedNow, so lại với docName() thật
+        internal void OnSaved(string fn)
+        {
+            try
+            {
+                if (fn == null || !fn.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase)) return;
+                bool shut = false;
+                lock (histGate)
+                {
+                    if (histKey != null || histRam.Count == 0 || !(histOn || histShut)) return;
+                    if (histShut)
+                    {   // Shutdown đã chạy trước hộp lưu: histOn = false nên HistRekey không dùng được -> ghi dồn thẳng. Không hoãn được (tiến trình đang thoát).
+                        // ponytail: nhánh này tin e.FileName (bản sao .dwg ở chỗ khác cũng nhận RAM, chỉ lộ chữ chat của chính người dùng vào tệp lịch sử của tệp bản sao); và RAM lọt qua nếu SaveComplete tới
+                        // giữa SaveComplete trước (đã hoãn) và Shutdown. Nâng cấp: so với Document.Name nếu AutoCAD cho đọc lúc đó
+                        if (shutEpoch != histWipeEpoch) { histRam.Clear(); shut = true; }   // đã "Xoá toàn bộ lịch sử" sau Shutdown: không ghi gì
+                        else
+                        {
+                            string k = History.Key(fn);
+                            if (k != null && histDir != null)
+                            {
+                                var h = History.OpenWithRam(histDir, k, histRam.ToList(), ref histConv);
+                                if (h != null) { h.Shutdown(); histRam.Clear(); shut = true; }   // không mở được (tệp đang giữ): giữ RAM + đăng ký cho lần lưu sau
+                            }
+                        }
+                    }
+                }
+                if (shut) { Unwatch(); return; }
+                if (histShut) return;
+                Page.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => OnSavedNow(fn)));   // Document.Name chỉ đáng tin sau khi lưu xong
+            }
+            catch (Exception) { }
+        }
+
+        // Nhánh sống (sau khi hoãn): chỉ khi tên bản vẽ THẬT (docName) có khoá và trùng khoá của tệp vừa lưu. Không thì bỏ: Send kế / Shutdown sẽ ghi dồn theo tên thật
+        internal void OnSavedNow(string fn)
+        {
+            try
+            {
+                // histOn TRƯỚC docName(): đóng bản vẽ -> DocumentToBeDestroyed -> Shutdown (histOn = false) có thể chạy trước lúc lệnh hoãn này tới; khi đó Document đã / sắp bị huỷ, KHÔNG được chạm d.Name
+                lock (histGate) { if (!histOn || histKey != null || histRam.Count == 0) return; }
+                string dn = null;
+                try { dn = docName(); } catch (Exception) { }
+                string kd = History.Key(dn);
+                if (kd == null || kd != History.Key(fn)) return;
+                HistRekey(dn);
+                lock (histGate) { if (histKey != null && !histRo) HistWriter(); }
+            }
+            catch (Exception) { }
         }
 
         // D10: đổi provider. Như Mới nhưng GIỮ log, tệp chờ và hội thoại c (lịch sử tiếp tục); chỉ bỏ phiên của bộ não cũ
@@ -3043,7 +3184,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         {
             lock (histInitGate)
             {
-                if (!histInited) { histInited = true; histDir = History.Init(Home); if (histDir != null) History.PruneOnce(histDir); }
+                if (!histInited) { histInited = true; histDir = History.Init(Home, out histInitWhy); if (histDir != null) History.PruneOnce(histDir); }
                 return histDir;
             }
         }
@@ -3059,8 +3200,9 @@ Zoom toàn bộ bản vẽ rồi lưu file
                     if (r.T == "a") histConvHasA = true;
                     if (histRo) return false;
                     r.C = histConv; r.Ts = DateTime.UtcNow;
-                    if (histKey == null) { if (histRam.Count < 500) histRam.Add(r); return false; }
+                    if (histKey == null) { if (histRam.Count < 500 || (r.T == "s" && r.Sid == null)) histRam.Add(r); return false; }   // trần 500, trừ dấu bỏ phiên (s:null: viol / mới / đổi) vẫn phải xuống tệp
                     if (!HistWriter()) return false;
+                    r.C = histConv;   // HistWriter (OpenWithRam) có thể dịch histConv khi tệp đã có hội thoại: bản ghi này đi theo hội thoại mới, không rơi vào hội thoại cũ
                     if (r.T == "c") histConvOpen = true;
                     else if (!histConvOpen) { hist.Append(new HRec { T = "c", C = histConv, Ts = r.Ts }); histConvOpen = true; }
                     return hist.Append(r);
@@ -3119,17 +3261,16 @@ Zoom toàn bộ bản vẽ rồi lưu file
         {
             if (hist != null) return !hist.ReadOnly;
             if (histKey == null) return false;
-            var h = new History(histDir, histKey);
-            if (!h.Open()) { histRo = true; if (histRoWhy == null) histRoWhy = "Bản vẽ này đang mở ở cửa sổ khác: hội thoại ở đây không được lưu."; return false; }
-            hist = h;
-            if (histRam.Count > 0)
+            var ram = histRam.ToList();
+            var h = History.OpenWithRam(histDir, histKey, ram, ref histConv);   // ghi dồn RAM qua Append (Redact vẫn áp); tệp đã có hội thoại -> RAM thành hội thoại mới (spec-332-history-net 3.1)
+            if (h == null)
             {
-                var ram = histRam.ToList();
-                histRam.Clear();
-                if (ram[0].T != "c") h.Append(new HRec { T = "c", C = histConv, Ts = ram[0].Ts });
-                histConvOpen = true;
-                foreach (HRec x in ram) h.Append(x);
+                histRo = true;
+                if (histRoWhy == null) histRoWhy = History.LastOpenBusy ? "Bản vẽ này đang mở ở cửa sổ khác: hội thoại ở đây không được lưu." : "Không ghi được lịch sử: " + History.LastOpenError + ". Hội thoại ở đây không được lưu.";
+                return false;
             }
+            hist = h;
+            if (ram.Count > 0) { histRam.Clear(); histConvOpen = true; }
             return true;
         }
 
@@ -3160,7 +3301,13 @@ Zoom toàn bộ bản vẽ rồi lưu file
                 if (!histOn || nk == null || nk == histKey) return;
                 string old = histKey;
                 histKey = nk;
-                if (old == null) { hist = null; return; }
+                if (old == null)
+                {
+                    hist = null;
+                    // Lưu đè lên tên đã có lịch sử mà chưa có bản ghi nào trong RAM: hội thoại mới phải sau Cur (RAM không rỗng thì OpenWithRam lo việc này lúc ghi dồn)
+                    if (histRam.Count == 0) { int c = History.Load(histDir, nk).Cur; if (c >= 1) { histConv = c + 1; histConvOpen = false; } }
+                    return;
+                }
                 if (histRo) return;   // không phải chủ tệp cũ: không chép, không ghi
                 var oh = hist; hist = null;
                 string sid, sp;
@@ -3229,9 +3376,44 @@ Zoom toàn bộ bản vẽ rồi lưu file
         // "Xoá lịch sử bản vẽ này": xác nhận (No mặc định) -> NewChat -> đóng tay ghi -> xoá <key>.jsonl; CHỈ khi xoá được mới xoá transcript Claude / Codex của các sid trong tệp (I5.6)
         void DeleteDrawingHistory()
         {
+            bool confirmed = false;
+            if (histOn && histKey == null)
+            {   // bản vẽ chưa lưu: hội thoại chỉ ở RAM (histRam) -> xoá RAM, không có tệp để xoá
+                bool pend;
+                lock (histGate) pend = histRam.Count > 0;
+                if (pend)
+                {
+                    if (AnyTurnRunning()) { Note("Đang có lượt chạy, dừng rồi thử lại.", HorizontalAlignment.Left); return; }
+                    if (!ConfirmDelete("Xoá hội thoại chưa lưu của bản vẽ này?\nHội thoại chưa được ghi vào lịch sử. Không hoàn tác được.")) { Note("Đã huỷ xoá lịch sử.", HorizontalAlignment.Left); return; }
+                    var clSids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // m-2: transcript phía bộ não của hội thoại chưa lưu (sid trong RAM + phiên hiện tại), xoá bằng BrainClean như nhánh tệp
+                    var cxSids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    bool flushed;
+                    lock (histGate)
+                    {
+                        flushed = histKey != null;   // hộp xác nhận là modal: SaveComplete hoãn (OnSavedNow) có thể đã ghi RAM ra tệp trong lúc hộp mở
+                        foreach (HRec r in histRam) if (r.T == "s" && r.Sid != null) { if (r.P == Prov.Claude) clSids.Add(r.Sid); else if (r.P == Prov.Codex) cxSids.Add(r.Sid); }
+                        lock (sessionGate)
+                        {
+                            if (Attach.IsSessionId(sessionId)) { string sp0 = sessionProv ?? Prov.Claude; if (sp0 == Prov.Codex) cxSids.Add(sessionId); else if (sp0 == Prov.Claude) clSids.Add(sessionId); }
+                        }
+                    }   // hộp xác nhận là modal: SaveComplete hoãn (OnSavedNow) có thể đã ghi RAM ra tệp trong lúc hộp mở
+                    if (!flushed)
+                    {
+                        NewChat();
+                        HistForget();
+                        string bw = null; int bn = 0;
+                        if (clSids.Count > 0) bn += BrainClean.Claude(ClaudeProfileDir(), clSids, out bw);
+                        if (cxSids.Count > 0) bn += BrainClean.Codex(Prov.CodexHome(Home), cxSids);
+                        Note("Đã xoá hội thoại chưa lưu" + (bn > 0 ? " (kèm " + bn + " mục phiên của Claude / Codex)" : "") + ".", HorizontalAlignment.Left);
+                        DelTail(bw, false);
+                        return;
+                    }
+                    confirmed = true;   // đã có tệp: đã xác nhận rồi, xoá tệp theo nhánh thường bên dưới
+                }
+            }
             if (!histOn || histKey == null) { Note("Bản vẽ này chưa có lịch sử được lưu.", HorizontalAlignment.Left); return; }
             if (AnyTurnRunning()) { Note("Đang có lượt chạy, dừng rồi thử lại.", HorizontalAlignment.Left); return; }
-            if (!ConfirmDelete("Xoá toàn bộ lịch sử hội thoại của bản vẽ này?\nBản lưu phiên của Claude / Codex cho các hội thoại đó cũng bị xoá. Không hoàn tác được.")) { Note("Đã huỷ xoá lịch sử.", HorizontalAlignment.Left); return; }
+            if (!confirmed && !ConfirmDelete("Xoá toàn bộ lịch sử hội thoại của bản vẽ này?\nBản lưu phiên của Claude / Codex cho các hội thoại đó cũng bị xoá. Không hoàn tác được.")) { Note("Đã huỷ xoá lịch sử.", HorizontalAlignment.Left); return; }
             string key = histKey;
             NewChat();
             HistClose();
@@ -3261,6 +3443,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (dir == null) { Note("Lịch sử hội thoại đang tắt.", HorizontalAlignment.Left); return; }
             if (AnyTurnRunning()) { Note("Đang có lượt chạy, dừng rồi thử lại.", HorizontalAlignment.Left); return; }
             if (!ConfirmDelete("Xoá lịch sử hội thoại của TẤT CẢ bản vẽ?\nBản lưu phiên của Claude / Codex và dữ liệu hội thoại Google cũng bị xoá. Không hoàn tác được.")) { Note("Đã huỷ xoá lịch sử.", HorizontalAlignment.Left); return; }
+            Interlocked.Increment(ref histWipeEpoch);   // ui đã Shutdown (đang chờ SaveComplete) không còn trong AllUis: epoch báo cho chúng bỏ RAM
             var all = Commands.AllUis(this);
             foreach (var u in all) { u.NewChat(); u.HistClose(); }   // NewChat -> KillLive: agyLive rỗng trong tiến trình này
             int busy, brain; string warn;
@@ -3296,6 +3479,16 @@ Zoom toàn bộ bản vẽ rồi lưu file
             return res;
         }
 
+        // Neo menu vào nút bấm: mép PHẢI menu trùng mép phải nút (palette dựa vào mép phải màn hình: Placement=Bottom canh mép trái, menu rộng bị WPF đẩy trái sang vùng bản vẽ).
+        // Chỉ dùng kích thước do callback đưa (cùng đơn vị, không lệ thuộc DPI). maxW > 0: trần rộng (DIP) để chữ dài không nới menu
+        internal static void AnchorMenu(ContextMenu m, FrameworkElement target, bool above, double maxW)
+        {
+            m.PlacementTarget = target;
+            m.Placement = System.Windows.Controls.Primitives.PlacementMode.Custom;
+            m.CustomPopupPlacementCallback = (popup, tgt, off) => new[] { new System.Windows.Controls.Primitives.CustomPopupPlacement(new Point(tgt.Width - popup.Width, above ? -popup.Height : tgt.Height), System.Windows.Controls.Primitives.PopupPrimaryAxis.Horizontal) };
+            if (maxW > 0) m.MaxWidth = maxW;
+        }
+
         // D14: danh sách hội thoại cũ là ContextMenu phẳng riêng (DarkMenuItem không có Popup nên không làm submenu được). Dùng cho mục menu và nút HistBtn
         void ShowOldChats(FrameworkElement target)
         {
@@ -3304,12 +3497,12 @@ Zoom toàn bộ bản vẽ rồi lưu file
             lock (histGate) { if (!histOn || histKey == null) why = "Bản vẽ chưa lưu (hoặc lịch sử đang tắt) nên chưa có hội thoại cũ."; }
             if (why == null) { list = OldConvs(); if (list.Count == 0) why = "Chưa có hội thoại cũ của bản vẽ này."; }
             if (why != null) { Note(why, HorizontalAlignment.Left); return; }
-            oldMenu = new ContextMenu { Style = (Style)Page.FindResource("DarkMenu"), ItemContainerStyle = (Style)Page.FindResource("DarkMenuItem"),
-                                        PlacementTarget = target, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            oldMenu = new ContextMenu { Style = (Style)Page.FindResource("DarkMenu"), ItemContainerStyle = (Style)Page.FindResource("DarkMenuItem") };
+            AnchorMenu(oldMenu, target, ReferenceEquals(target, Page.FindName("HistBtn")), Page.ActualWidth - 8);   // ⟲ ở hàng nút DƯỚI palette: mở LÊN trên nút; "Quản lý ▾" ở trên: mở xuống
             foreach (var kv in list)
             {
                 int c = kv.Key;
-                var mi = new MenuItem { Header = new TextBlock { Text = kv.Value } };   // TextBlock: "_" trong chữ không thành phím tắt
+                var mi = new MenuItem { Header = new TextBlock { Text = kv.Value, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = kv.Value } };   // TextBlock: "_" trong chữ không thành phím tắt
                 mi.Click += (s, e) => Guard(() => ViewOldConv(c));
                 oldMenu.Items.Add(mi);
             }
@@ -3345,7 +3538,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         {
             string key = null;
             try { if (docName != null) key = History.Key(docName()); } catch (Exception) { }
-            if (docName != null && HistDir() == null) Note("Không bật được lịch sử hội thoại (thư mục lưu không an toàn): hội thoại không được lưu.", HorizontalAlignment.Left);
+            if (docName != null && HistDir() == null) Note("Không bật được lịch sử hội thoại (thư mục lưu không an toàn): hội thoại không được lưu" + (histInitWhy != null ? ": " + histInitWhy : "."), HorizontalAlignment.Left);
             histOn = docName != null && HistDir() != null;
             histKey = histOn ? key : null;
             if (!histOn || key == null) { Welcome(); return; }
@@ -3390,7 +3583,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             {
                 var att = new List<Attachment>();
                 if (r.Att != null) foreach (HAtt a in r.Att) att.Add(new Attachment { Name = a.N, Kind = a.K, Bytes = a.B, Detail = "Tệp đính kèm cũ: chỉ còn tên, AI không đọc lại được" });   // D6: không ×, không ảnh
-                return UserBubble(r.Text ?? "", att);
+                return UserBubble(r.Text ?? "", att, true);   // tin khôi phục từ đĩa: không có Gửi lại (chữ từ đĩa luôn qua ô nhập trước khi gửi)
             }
             if (r.T != "a" && r.T != "x") return null;
             var m = Msg(r.T == "a" ? r.Text ?? "" : r.S == "dung" ? "(đã dừng)" : r.S == "mat_phien" ? "(mất phiên)" : "(lỗi)", r.T == "a" ? null : Red);
