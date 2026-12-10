@@ -616,15 +616,19 @@ Zoom toàn bộ bản vẽ rồi lưu file
             {
                 if (syncingProvider || provider.SelectedIndex < 0) return;
                 string np = Prov.All[provider.SelectedIndex];
-                if (np == ProviderValue()) return;
+                string oldProvider = ProviderValue();
+                if (np == oldProvider) return;
                 Save("Provider", np);
                 ReloadProviderCombos();
                 RefreshProviderUi();
                 Commands.KillIdleAll();  // mọi bản vẽ: tiến trình ấm của provider cũ không dùng lại được
                 ResetSession();          // session id của provider này không dùng được ở provider kia. Giữ log + tệp chờ (D10)
+                ClearKeyBox();
+                bool gatewaySwitch = Prov.IsGateway(np) || Prov.IsGateway(oldProvider);
+                if (gatewaySwitch) { recapPending = false; HistNewConv(); }
                 SelectAuthLabel();
                 RefreshAuth();
-                Note("— Đã chuyển sang " + Prov.Short(np) + ": AI bắt đầu phiên mới, kèm trích tin cũ —", HorizontalAlignment.Left);
+                Note("— Đã chuyển sang " + Prov.Short(np) + (gatewaySwitch ? ": AI bắt đầu phiên mới, không gửi trích tin cũ —" : ": AI bắt đầu phiên mới, kèm trích tin cũ —"), HorizontalAlignment.Left);
             });
             authMode.SelectionChanged += (s, e) => Guard(() =>
             {
@@ -736,7 +740,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
 
         // MỌI tiến trình claude (chat, auth status, auth login) tạo ở đây. Đọc chế độ đúng 1 lần, trả ra qua api. Lỗi -> ném, không spawn.
         // M2: key chỉ cần tại Process.Start; xoá khỏi psi để nó không nằm trong Process.StartInfo suốt đời tiến trình ấm
-        static void DropKey(ProcessStartInfo psi) { psi.EnvironmentVariables.Remove("ANTHROPIC_API_KEY"); psi.EnvironmentVariables.Remove("CODEX_API_KEY"); }
+        static void DropKey(ProcessStartInfo psi) { psi.EnvironmentVariables.Remove("ANTHROPIC_API_KEY"); psi.EnvironmentVariables.Remove("ANTHROPIC_AUTH_TOKEN"); psi.EnvironmentVariables.Remove("CODEX_API_KEY"); }
 
         // MỌI tiến trình claude / codex / gemini tạo ở đây (provider đọc 1 lần ở nơi gọi). Nhánh claude: đúng mã 3.1.1.
         // codex/gemini: cổng Prov.SpawnProblem (H1, H2), env riêng Prov.ProviderEnv (M2, CODEX_HOME / GEMINI_CLI_HOME...). Gemini: key KHÔNG vào env (chỉ qua stdin ACP)
@@ -750,8 +754,8 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (api)
             {
                 // N6: key chỉ đưa cho exe của bộ cài chính thức, không lấy từ PATH (ExeOverride: chỉ harness test). Google không có chế độ API key (AuthModeFor luôn account)
-                if (ExeOverride == null && !string.Equals(exe, provider == Prov.Claude ? OfficialClaude() : Prov.Exe(provider, Home), StringComparison.OrdinalIgnoreCase))
-                    throw new Exception(provider == Prov.Claude ? "Chế độ API key chỉ dùng claude.exe cài ở %USERPROFILE%\\.local\\bin (bộ cài chính thức). Chạy lại Setup."
+                if (ExeOverride == null && !string.Equals(exe, Prov.UsesClaudeCli(provider) ? OfficialClaude() : Prov.Exe(provider, Home), StringComparison.OrdinalIgnoreCase))
+                    throw new Exception(Prov.UsesClaudeCli(provider) ? "Chế độ API key chỉ dùng claude.exe cài ở %USERPROFILE%\\.local\\bin (bộ cài chính thức). Chạy lại Setup."
                         : "Chế độ API key chỉ dùng " + Prov.Short(provider) + " CLI do Setup cài trong thư mục của palette. Chạy lại Setup.");
                 string blob = Load(Prov.BlobName(provider), null);
                 if (string.IsNullOrEmpty(blob)) throw new Exception("Chưa có API key: dán key vào Cài đặt → Đăng nhập → API key rồi bấm Lưu.");
@@ -769,6 +773,11 @@ Zoom toàn bộ bản vẽ rồi lưu file
             var psi = new ProcessStartInfo(exe, args) { UseShellExecute = false, WorkingDirectory = Prov.WorkDir(provider, Home) ?? Home };
             Attach.AuthEnv(psi.EnvironmentVariables, provider == Prov.Claude ? key : null);
             if (provider == Prov.Gemini && realProfile) { Prov.RuntimeScrub(psi.EnvironmentVariables); Prov.AgyEnv(psi.EnvironmentVariables, null); }
+            else if (Prov.IsGateway(provider))
+            {
+                Prov.LockDir(Prov.GatewayDir(Home, provider));
+                Prov.GatewayEnv(psi.EnvironmentVariables, provider, Home, key);
+            }
             else if (provider != Prov.Claude) Prov.ProviderEnv(psi.EnvironmentVariables, provider, Home, key);
             return psi;
         }
@@ -831,7 +840,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         void RefreshProviderUi()
         {
             string p = ProviderValue() ?? Prov.Claude;
-            ((MenuItem)Page.FindName("MenuLogin")).Header = "Đăng nhập " + Prov.Short(p) + "…";
+            ((MenuItem)Page.FindName("MenuLogin")).Header = Prov.IsGateway(p) ? "Cách đặt API key " + Prov.Short(p) + "…" : "Đăng nhập " + Prov.Short(p) + "…";
             if (((Expander)Page.FindName("SettingsSection")).IsExpanded) RefreshSkillStatus();  // chưa mở thì không quét ổ đĩa; mở ra sẽ quét (Expanded)
         }
 
@@ -892,7 +901,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         void SaveKeyText(string k)
         {
             string pv = ProviderValue();
-            if (pv == null) { ShowAuthStatus("Giá trị Nhà cung cấp lạ: chọn lại Claude, Codex hoặc Google.", true); return; }
+            if (pv == null) { ShowAuthStatus("Giá trị Nhà cung cấp lạ: chọn lại nhà cung cấp trong Cài đặt.", true); return; }
             string p = Prov.KeyProblem(pv, k);
             if (p != null) { ShowAuthStatus(p, true); return; }
             try { Save(Prov.BlobName(pv), Prov.Protect(pv, k)); }
@@ -919,7 +928,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
                 ((UIElement)Page.FindName("ApiKeyLabel")).Visibility = Visibility.Collapsed;
                 ((UIElement)Page.FindName("ApiKeyVal")).Visibility = Visibility.Collapsed;
                 ClearKeyBox();
-                ShowAuthStatus("Giá trị Nhà cung cấp lạ: chọn lại Claude, Codex hoặc Google.", true);
+                ShowAuthStatus("Giá trị Nhà cung cấp lạ: chọn lại nhà cung cấp trong Cài đặt.", true);
                 return;
             }
             string m = AuthModeValue(p);
@@ -931,7 +940,12 @@ Zoom toàn bộ bản vẽ rồi lưu file
             string nm = Prov.Short(p);
             if (ExeOverride == null && !Prov.Installed(p, Home))
             { ShowAuthStatus("Chưa cài " + nm + " CLI: chạy lại Setup và chọn mục cài " + nm + ".", true); return; }
-            if (p == Prov.Claude)
+            if (Prov.IsGateway(p))
+            {
+                string state = m == null ? "Chọn lại " + lbl[0] + "." : HasKeyBlob(p) ? "Đã lưu key (mã hoá theo tài khoản Windows)." : "Chưa có key: dán key rồi bấm Lưu.";
+                ShowAuthStatus(state + " Tin nhắn và dữ liệu được AI sử dụng sẽ gửi tới " + nm + ".", m == null);
+            }
+            else if (p == Prov.Claude)
                 ShowAuthStatus(m == null ? "Giá trị Đăng nhập lạ: chọn lại Tài khoản Claude hoặc API key."
                     : m == AccountMode ? "Dùng tài khoản Claude đã đăng nhập (gõ /login để đăng nhập hoặc đổi tài khoản). Bỏ qua ANTHROPIC_API_KEY của Windows."
                     : HasKeyBlob(p) ? "Đã lưu key (mã hoá theo tài khoản Windows). Lỗi giải mã sẽ báo khi gửi."
@@ -1714,6 +1728,9 @@ Zoom toàn bộ bản vẽ rồi lưu file
                 }
             }
             if (loading.Count > 0) { Note("Đang đọc tệp đính kèm, đợi xong rồi gửi.", HorizontalAlignment.Left); return; }  // R5: chữ trong ô nhập được giữ
+            var attachmentProblem = Prov.AttachmentProblem(ProviderValue(), (string)model.SelectedItem,
+                pending.Any(a => a.Kind == "image"), pending.Any(a => a.Kind == "pdf"));
+            if (attachmentProblem != null) { AddText(attachmentProblem, Red); return; }
             if (turn != null && turn.Done) { Note("Đang hoàn tất lượt trước…", HorizontalAlignment.Left); return; }  // chữ trong ô nhập được giữ
             if (turn != null)
             {
@@ -1738,7 +1755,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             Append(UserBubble(prompt, sent));
             HistOpenForSend();   // I1.1: mở tay ghi TRƯỚC StartTurn; chỉ đọc thì bỏ sid nạp từ đĩa (NewTurn đọc sid ngay sau đây)
             HistRekey(dn);       // I2: Save As / chưa lưu -> đã lưu
-            bool wantRecap = recapPending;
+            bool wantRecap = recapPending && !Prov.IsGateway(ProviderValue());
             string recap = wantRecap ? HistRecap(false) : null;   // C2: dựng TRƯỚC khi ghi u của câu đang gửi (câu hiện tại không bao giờ thành "tin cũ")
             HistAdd(new HRec { T = "u", Text = prompt, Att = sent.Select(a => new HAtt { N = a.Name, K = a.Kind, B = a.Bytes }).ToList() });
             HistRoCheck();
@@ -1789,6 +1806,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (logoutBusy != 0) { Note("Đang đăng xuất Google, đợi xong rồi gõ /login.", HorizontalAlignment.Left); return; }
             string lp = ProviderValue();
             if (lp == null) { Note("Giá trị Nhà cung cấp lạ: chọn lại trong Cài đặt.", HorizontalAlignment.Left); return; }
+            if (Prov.IsGateway(lp)) { Note("Mở Cài đặt → Đăng nhập → API key " + Prov.Short(lp) + " để lưu key.", HorizontalAlignment.Left); return; }
             if (lp != Prov.Claude) { LoginAi(lp, code); return; }
             string exe = Exe;
             if (exe == null) { Note(NoClaude, HorizontalAlignment.Left); return; }
@@ -2355,10 +2373,10 @@ Zoom toàn bộ bản vẽ rồi lưu file
         void StartTurn(Turn t, bool forceNew)
         {
             string prov = ProviderValue();
-            if (prov == null) throw new Exception("Giá trị Nhà cung cấp lạ: chọn lại Claude, Codex hoặc Google trong Cài đặt.");
+            if (prov == null) throw new Exception("Giá trị Nhà cung cấp lạ: chọn lại trong Cài đặt.");
             SkillState S = ScanForTurn();
             t.Perf.SkillN = S.Ok.Count; t.Perf.SkillBad = S.Bad.Count; t.Perf.SkillCh = S.Text.Length; t.Perf.SkillMs = S.Ms;  // K7: số đếm; load_err đếm ở LogTurn
-            if (prov != Prov.Claude) { StartTurnAi(t, forceNew, prov, S); return; }
+            if (!Prov.UsesClaudeCli(prov)) { StartTurnAi(t, forceNew, prov, S); return; }
             string exe = Exe, cfg = Path.Combine(Home, "mcp.json");
             if (exe == null) throw new Exception(NoClaude);
             if (!File.Exists(cfg)) throw new Exception("Thiếu " + cfg + ". Chạy lại Setup để sửa bản cài.");
@@ -2384,7 +2402,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             else
             {
                 KillLive();
-                L = Spawn(Prov.Claude, exe, Attach.ClaudeArgs(cfg, mArg, eArg, sid, skillText), key, t, skillText, skillEnv, null, null, null);
+                L = Spawn(prov, exe, Attach.ClaudeArgs(cfg, mArg, eArg, sid, skillText), key, t, skillText, skillEnv, null, null, null);
             }
             t.Perf.Warm = warm;
             t.Perf.Resumed = !warm && sid != null;
@@ -2458,7 +2476,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (prov == Prov.Gemini && logoutBusy != 0) throw new IOException("Đang đăng xuất Google, đợi xong rồi gửi.");   // 3.3.1 A3: /logout đang xoá keyring + kiểm trạng thái; kiểm TRƯỚC NewPsi
             bool api;
             var psi = NewPsi(prov, exe, args, out api);  // ném lỗi TRƯỚC khi tạo Live/Job: chế độ lạ / key hỏng / cổng H1-H2 / agy.exe sai bản -> không spawn
-            if (prov != Prov.Claude)
+            if (!Prov.UsesClaudeCli(prov))
             {
                 // home riêng sẵn sàng (khoá ACL, work rỗng, cấu hình đúng byte, danh sách trắng <GDir> của agy) TRƯỚC khi chạy; không bao giờ ghi key
                 try { Prov.PrepareHome(Home, prov, Attach.FindPython(Home), api ? ApiKeyMode : AccountMode, skillText, prov == Prov.Gemini ? ReadSessionId() : null); }
@@ -2467,7 +2485,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             psi.CreateNoWindow = true;
             psi.RedirectStandardInput = true; psi.RedirectStandardOutput = true; psi.RedirectStandardError = true;
             psi.StandardOutputEncoding = Encoding.UTF8; psi.StandardErrorEncoding = Encoding.UTF8;
-            if (prov == Prov.Claude) psi.EnvironmentVariables["ENABLE_TOOL_SEARCH"] = "false";
+            if (Prov.UsesClaudeCli(prov)) psi.EnvironmentVariables["ENABLE_TOOL_SEARCH"] = "false";
             psi.EnvironmentVariables["CAD_CLAUDE_PIN_FILE"] = PinFile;  // C1: tệp ghim riêng của bản vẽ này
             // C4: CHỈ Codex (không nhận PDF trực tiếp) và chỉ khi lượt này mang PDF hoặc phiên đã chép PDF (lượt sau còn hỏi về PDF cũ). Claude/Google nhận PDF thẳng: không có biến -> read_pdf từ chối
             bool attEnv;
@@ -2484,7 +2502,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
 #endif
             Attach.NoStdinBom();  // R-A1: console 65001 có BOM -> Process.Start chèn BOM vào đầu stdin
             var L = new Live { Key = key, Api = api, Job = ProcJob.TryCreate(), SkillText = skillText ?? "", SkillEnv = skillEnv ?? "", Model = mArg, Effort = eArg,
-                Provider = prov, State = prov == Prov.Claude ? null : new ProvState(prov), Warmable = prov != Prov.Codex, Temps = temps };
+                Provider = prov, State = Prov.UsesClaudeCli(prov) ? null : new ProvState(prov), Warmable = prov != Prov.Codex, Temps = temps };
             t.Sw.Start();  // một đồng hồ cho cả lượt, bắt đầu ngay trước Process.Start (§4.2)
             Process p;
             try { p = Process.Start(psi); }
@@ -2521,7 +2539,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
                         if (L.Dead) throw new IOException(Prov.Short(L.Provider) + " đã dừng.");
                         var sentFull = new List<string>();
                         string lineText;
-                        if (L.Provider == Prov.Claude) lineText = Attach.BuildUserLine(t.Full, t.Sent, dedup, sentFull);
+                        if (Prov.UsesClaudeCli(L.Provider)) lineText = Attach.BuildUserLine(t.Full, t.Sent, dedup, sentFull);
                         else if (L.Provider == Prov.Codex) lineText = Prov.BuildInput(Prov.Codex, t.Full, t.Sent, dedup, sentFull, 0, null, CopyPdfs(t));
                         else
                         {
@@ -2546,7 +2564,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
                         t.Perf.StdinBytes = b.Length;
                         WriteBytes(L, b);
                         t.Written = true;
-                        if (!L.Warmable || (L.Job == null && L.Provider == Prov.Claude)) L.P.StandardInput.Close();  // không giữ ấm: claude (không Job) / codex tự thoát sau lượt này. Gemini ấm: stdin phải mở (ACP)
+                        if (!L.Warmable || (L.Job == null && Prov.UsesClaudeCli(L.Provider))) L.P.StandardInput.Close();  // không giữ ấm: claude (không Job) / codex tự thoát sau lượt này. Gemini ấm: stdin phải mở (ACP)
                     }
                 }
                 catch (Exception ex)
@@ -2770,7 +2788,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
                     t.Done = true;
                     L.Cur = null;
                     bool isErr = true.Equals(Get(ev, "is_error"));
-                    bool lost = isErr && L.Provider == Prov.Claude && t.Perf.Resumed && !t.Retried && !L.SawInit;   // D11 (P-H3a): --resume id lạ -> 1 dòng result/error_during_execution, KHÔNG có init
+                    bool lost = isErr && Prov.UsesClaudeCli(L.Provider) && t.Perf.Resumed && !t.Retried && !L.SawInit;   // D11 (P-H3a): --resume id lạ -> 1 dòng result/error_during_execution, KHÔNG có init
                     object r = Get(ev, "result") ?? (isErr ? Get(ev, "subtype") : "");
                     string msg = Attach.Redact(Convert.ToString(r));
                     if (L.State != null && L.State.LoadFailed) SetSession(null, L.Provider, "load", () => ReferenceEquals(L, live));  // session/load lỗi: lượt sau session/new
@@ -2924,7 +2942,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (!t.Written) { pending.InsertRange(0, t.Sent); RefreshChips(); }  // I4: chưa gửi được -> trả tệp về hàng chờ
             string sendFail = "Không gửi được tin nhắn tới " + Prov.Short(t.Provider) + (we != null ? ": " + we : "");
             // codex / gemini chưa gửi được mà có lỗi ghi (vd bắt tay ACP quá hạn): lý do đó quan trọng hơn đuôi stderr (có thể chỉ là cảnh báo khởi động)
-            FailTurn(t, (t.Provider != Prov.Claude && !t.Written && we != null) ? sendFail : tail ?? (!t.Written ? sendFail : exitText));
+            FailTurn(t, (!Prov.UsesClaudeCli(t.Provider) && !t.Written && we != null) ? sendFail : tail ?? (!t.Written ? sendFail : exitText));
         }
 
         void RetryTurn(Turn old)
@@ -3385,26 +3403,24 @@ Zoom toàn bộ bản vẽ rồi lưu file
                 {
                     if (AnyTurnRunning()) { Note("Đang có lượt chạy, dừng rồi thử lại.", HorizontalAlignment.Left); return; }
                     if (!ConfirmDelete("Xoá hội thoại chưa lưu của bản vẽ này?\nHội thoại chưa được ghi vào lịch sử. Không hoàn tác được.")) { Note("Đã huỷ xoá lịch sử.", HorizontalAlignment.Left); return; }
-                    var clSids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // m-2: transcript phía bộ não của hội thoại chưa lưu (sid trong RAM + phiên hiện tại), xoá bằng BrainClean như nhánh tệp
-                    var cxSids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var sids = new Dictionary<string, HashSet<string>>();
                     bool flushed;
                     lock (histGate)
                     {
                         flushed = histKey != null;   // hộp xác nhận là modal: SaveComplete hoãn (OnSavedNow) có thể đã ghi RAM ra tệp trong lúc hộp mở
-                        foreach (HRec r in histRam) if (r.T == "s" && r.Sid != null) { if (r.P == Prov.Claude) clSids.Add(r.Sid); else if (r.P == Prov.Codex) cxSids.Add(r.Sid); }
+                        foreach (HRec r in histRam) if (r.T == "s") History.AddSid(sids, r.P, r.Sid);
                         lock (sessionGate)
                         {
-                            if (Attach.IsSessionId(sessionId)) { string sp0 = sessionProv ?? Prov.Claude; if (sp0 == Prov.Codex) cxSids.Add(sessionId); else if (sp0 == Prov.Claude) clSids.Add(sessionId); }
+                            History.AddSid(sids, sessionProv ?? Prov.Claude, sessionId);
                         }
                     }   // hộp xác nhận là modal: SaveComplete hoãn (OnSavedNow) có thể đã ghi RAM ra tệp trong lúc hộp mở
                     if (!flushed)
                     {
                         NewChat();
                         HistForget();
-                        string bw = null; int bn = 0;
-                        if (clSids.Count > 0) bn += BrainClean.Claude(ClaudeProfileDir(), clSids, out bw);
-                        if (cxSids.Count > 0) bn += BrainClean.Codex(Prov.CodexHome(Home), cxSids);
-                        Note("Đã xoá hội thoại chưa lưu" + (bn > 0 ? " (kèm " + bn + " mục phiên của Claude / Codex)" : "") + ".", HorizontalAlignment.Left);
+                        string bw;
+                        int bn = History.DeleteTranscripts(sids, ClaudeProfileDir(), Prov.CodexHome(Home), Home, out bw);
+                        Note("Đã xoá hội thoại chưa lưu" + (bn > 0 ? " (kèm " + bn + " mục phiên của nhà cung cấp)" : "") + ".", HorizontalAlignment.Left);
                         DelTail(bw, false);
                         return;
                     }
@@ -3413,14 +3429,14 @@ Zoom toàn bộ bản vẽ rồi lưu file
             }
             if (!histOn || histKey == null) { Note("Bản vẽ này chưa có lịch sử được lưu.", HorizontalAlignment.Left); return; }
             if (AnyTurnRunning()) { Note("Đang có lượt chạy, dừng rồi thử lại.", HorizontalAlignment.Left); return; }
-            if (!confirmed && !ConfirmDelete("Xoá toàn bộ lịch sử hội thoại của bản vẽ này?\nBản lưu phiên của Claude / Codex cho các hội thoại đó cũng bị xoá. Không hoàn tác được.")) { Note("Đã huỷ xoá lịch sử.", HorizontalAlignment.Left); return; }
+            if (!confirmed && !ConfirmDelete("Xoá toàn bộ lịch sử hội thoại của bản vẽ này?\nBản lưu phiên của nhà cung cấp cho các hội thoại đó cũng bị xoá. Không hoàn tác được.")) { Note("Đã huỷ xoá lịch sử.", HorizontalAlignment.Left); return; }
             string key = histKey;
             NewChat();
             HistClose();
             int brain; string warn;
-            bool ok = History.DeleteOne(histDir, key, ClaudeProfileDir(), Prov.CodexHome(Home), out brain, out warn);
+            bool ok = History.DeleteOne(histDir, key, ClaudeProfileDir(), Prov.CodexHome(Home), out brain, out warn, Home);
             if (ok) HistForget();
-            Note(ok ? "Đã xoá lịch sử bản vẽ này" + (brain > 0 ? " (kèm " + brain + " mục phiên của Claude / Codex)" : "") + "."
+            Note(ok ? "Đã xoá lịch sử bản vẽ này" + (brain > 0 ? " (kèm " + brain + " mục phiên của nhà cung cấp)" : "") + "."
                 : "Không xoá được lịch sử bản vẽ này (tệp đang được dùng ở cửa sổ khác).", HorizontalAlignment.Left);
             DelTail(warn, ok);   // b4: chỉ dọn dữ liệu Google khi đã xoá được tệp
         }
@@ -3442,14 +3458,14 @@ Zoom toàn bộ bản vẽ rồi lưu file
             string dir = HistDir();
             if (dir == null) { Note("Lịch sử hội thoại đang tắt.", HorizontalAlignment.Left); return; }
             if (AnyTurnRunning()) { Note("Đang có lượt chạy, dừng rồi thử lại.", HorizontalAlignment.Left); return; }
-            if (!ConfirmDelete("Xoá lịch sử hội thoại của TẤT CẢ bản vẽ?\nBản lưu phiên của Claude / Codex và dữ liệu hội thoại Google cũng bị xoá. Không hoàn tác được.")) { Note("Đã huỷ xoá lịch sử.", HorizontalAlignment.Left); return; }
+            if (!ConfirmDelete("Xoá lịch sử hội thoại của TẤT CẢ bản vẽ?\nBản lưu phiên của nhà cung cấp và dữ liệu hội thoại Google cũng bị xoá. Không hoàn tác được.")) { Note("Đã huỷ xoá lịch sử.", HorizontalAlignment.Left); return; }
             Interlocked.Increment(ref histWipeEpoch);   // ui đã Shutdown (đang chờ SaveComplete) không còn trong AllUis: epoch báo cho chúng bỏ RAM
             var all = Commands.AllUis(this);
             foreach (var u in all) { u.NewChat(); u.HistClose(); }   // NewChat -> KillLive: agyLive rỗng trong tiến trình này
             int busy, brain; string warn;
-            int n = History.DeleteAll(dir, ClaudeProfileDir(), Prov.CodexHome(Home), out busy, out brain, out warn);
+            int n = History.DeleteAll(dir, ClaudeProfileDir(), Prov.CodexHome(Home), out busy, out brain, out warn, Home);
             foreach (var u in all) u.HistForget();
-            Note("Đã xoá " + n + "; " + busy + " tệp đang dùng ở AutoCAD khác." + (brain > 0 ? " Kèm " + brain + " mục phiên của Claude / Codex." : ""), HorizontalAlignment.Left);
+            Note("Đã xoá " + n + "; " + busy + " tệp đang dùng ở AutoCAD khác." + (brain > 0 ? " Kèm " + brain + " mục phiên của nhà cung cấp." : ""), HorizontalAlignment.Left);
             DelTail(warn, true);
         }
 
@@ -3546,7 +3562,13 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (l.Cur >= 1) { histConv = l.Cur; histConvOpen = true; histConvHasA = l.All.Any(r => r.C == l.Cur && r.T == "a"); }
             string cur = ProviderValue() ?? Prov.Claude, note = null;
             HRec ls = l.All.LastOrDefault(r => r.T == "s" && r.C == l.Cur);
-            if (cur == Prov.Gemini || (ls != null && ls.P == Prov.Gemini))
+            if (ls != null && ls.P != cur && (Prov.IsGateway(cur) || Prov.IsGateway(ls.P)))
+            {
+                note = "Đã đổi nhà cung cấp: phiên mới không gửi trích tin cũ.";
+                recapPending = false;
+                histConvOpen = false; histConvHasA = false; histConv = Math.Max(1, l.Cur + 1);
+            }
+            else if (cur == Prov.Gemini || (ls != null && ls.P == Prov.Gemini))
             {   // D9 rev 3.2 (D7 bỏ): Google KHÔNG nối lại phiên qua khởi động lại AutoCAD: không bao giờ nạp sid; có tin cũ thì phiên mới kèm trích
                 if (l.All.Any(r => r.C == l.Cur && (r.T == "u" || r.T == "a")))
                 {

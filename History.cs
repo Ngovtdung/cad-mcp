@@ -571,7 +571,7 @@ namespace ClaudeCad
 
         // Xoá MỘT tệp lịch sử rồi (CHỈ khi xoá thành công, I5.6) xoá transcript phía bộ não của các sid trong tệp, đúng kho theo p (I5.5). false = không xoá được tệp (đang được giữ,
         // reparse, ACL): không đụng gì phía bộ não. Tệp không có = true (không có sid nào). claudeDir = %USERPROFILE%\.claude; codexHome = <Home>\codex-home. Google: không có kho (AgyClean / AgyWipe lo)
-        internal static bool DeleteOne(string dir, string key, string claudeDir, string codexHome, out int brain, out string warn)
+        internal static bool DeleteOne(string dir, string key, string claudeDir, string codexHome, out int brain, out string warn, string gatewayHome = null)
         {
             brain = 0; warn = null;
             if (dir == null || !KeyOk(key)) return false;
@@ -586,14 +586,38 @@ namespace ClaudeCad
             try { File.Delete(p); }
             catch (IOException) { return false; }
             catch (UnauthorizedAccessException) { return false; }
-            HashSet<string> cl, cx;
-            if (sids.TryGetValue(Prov.Claude, out cl)) brain += BrainClean.Claude(claudeDir, cl, out warn);
-            if (sids.TryGetValue(Prov.Codex, out cx)) brain += BrainClean.Codex(codexHome, cx);
+            brain = DeleteTranscripts(sids, claudeDir, codexHome, gatewayHome, out warn);
             return true;
         }
 
+        internal static void AddSid(Dictionary<string, HashSet<string>> sids, string provider, string sid)
+        {
+            if ((!Prov.UsesClaudeCli(provider) && provider != Prov.Codex) || !Attach.IsSessionId(sid)) return;
+            HashSet<string> set;
+            if (!sids.TryGetValue(provider, out set)) sids[provider] = set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            set.Add(sid);
+        }
+
+        internal static int DeleteTranscripts(Dictionary<string, HashSet<string>> sids, string claudeDir, string codexHome, string gatewayHome, out string warn)
+        {
+            warn = null;
+            int n = 0;
+            foreach (var entry in sids)
+            {
+                if (entry.Key == Prov.Codex) n += BrainClean.Codex(codexHome, entry.Value);
+                else if (entry.Key == Prov.Claude || (gatewayHome != null && Path.IsPathRooted(gatewayHome) && Prov.IsGateway(entry.Key)))
+                {
+                    string w;
+                    string dir = entry.Key == Prov.Claude ? claudeDir : Prov.GatewayDir(gatewayHome, entry.Key);
+                    n += BrainClean.Claude(dir, entry.Value, out w);
+                    if (w != null) warn = w;
+                }
+            }
+            return n;
+        }
+
         // "Xoá toàn bộ": CHỈ tên ^[0-9a-f]{32}\.jsonl\z trong dir (không đệ quy, bỏ reparse) + agy-keep.txt sót. Trả số tệp đã xoá; busy = số tệp không xoá được (đang dùng ở AutoCAD khác)
-        internal static int DeleteAll(string dir, string claudeDir, string codexHome, out int busy, out int brain, out string warn)
+        internal static int DeleteAll(string dir, string claudeDir, string codexHome, out int busy, out int brain, out string warn, string gatewayHome = null)
         {
             int n = 0; busy = 0; brain = 0; warn = null;
             if (dir == null || !Directory.Exists(dir) || IsReparse(dir)) return 0;
@@ -601,7 +625,7 @@ namespace ClaudeCad
             {
                 if (!JsonlRe.IsMatch(f.Name) || (f.Attributes & FileAttributes.ReparsePoint) != 0) continue;
                 int b; string w;
-                if (DeleteOne(dir, f.Name.Substring(0, 32), claudeDir, codexHome, out b, out w)) { n++; brain += b; if (w != null) warn = w; }
+                if (DeleteOne(dir, f.Name.Substring(0, 32), claudeDir, codexHome, out b, out w, gatewayHome)) { n++; brain += b; if (w != null) warn = w; }
                 else busy++;
             }
             DropStaleKeep(dir);

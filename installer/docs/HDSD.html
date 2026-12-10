@@ -222,7 +222,7 @@ th{background:#f0f0f0}
 <div class="warn">
 <ul>
 <li>Lịch sử được lưu dạng văn bản thuần trong <code>%LOCALAPPDATA%\cad-mcp\history\</code>, chỉ trong hồ sơ người dùng của bạn, không bao giờ nằm cạnh tệp DWG. Khoá và token được che trước khi ghi. Không gõ mật khẩu vào khung chat.</li>
-<li>Đổi bộ não (nhà cung cấp) sẽ gửi đoạn trích những gì bạn đã gõ tới nhà cung cấp mới.</li>
+<li>Đổi bộ não có thể gửi đoạn trích những gì bạn đã gõ tới nhà cung cấp mới. Khi chuyển sang hoặc rời DeepSeek / OpenRouter, palette không tự gửi trích tin cũ.</li>
 <li>Bản ghi Claude nằm trong <code>%USERPROFILE%\.claude</code> không bị xoá khi gỡ cài đặt. Nếu bạn đặt biến <code>CLAUDE_CONFIG_DIR</code>, palette không xoá được bản ghi Claude ở đó và sẽ hiện ghi chú.</li>
 <li>Gỡ cài đặt sẽ xoá <code>%LOCALAPPDATA%\cad-mcp\history\</code>.</li>
 </ul>
@@ -248,7 +248,7 @@ th{background:#f0f0f0}
 <p>Mỗi tin nhắn gửi tối đa <strong>10 tệp</strong> và <strong>15 MB</strong>.</p>
 <p>Ảnh được gửi với cạnh dài tối đa <strong>2000 px</strong>.</p>
 <p>Nếu cùng một PDF được đính kèm lại trong cùng hội thoại, palette không gửi lại nội dung PDF đó. Khi hội thoại được nén, palette hiện thông báo <em>Lịch sử vừa được nén; đính kèm lại PDF nếu Claude cần đọc.</em> Khi thấy thông báo này, hãy đính kèm lại PDF.</p>
-<div class="warn">Tệp đính kèm được gửi tới nhà cung cấp của bộ não bạn đang chọn (Anthropic, OpenAI hoặc Google) và được lưu trong lịch sử của bộ não đó trên máy này.</div>
+<div class="warn">Tệp đính kèm được gửi tới nhà cung cấp của bộ não bạn đang chọn (Anthropic, OpenAI, Google, DeepSeek hoặc OpenRouter) và được lưu trong lịch sử của bộ não đó trên máy này.</div>
 <p>Nếu tệp .xls không đọc được, tệp có thể bị hỏng hoặc có mật khẩu. Hãy lưu lại thành .xlsx hoặc bỏ mật khẩu rồi thử lại.</p>
 <!-- ANH-AUTOCAD: s10-dinh-kem -->
 
@@ -369,7 +369,7 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (bộ não �
 <p>Palette cho phép Claude TỰ ĐỘNG dùng mọi công cụ bản vẽ, gồm chạy lệnh AutoCAD và chạy mã Python trên máy này với quyền của bạn, không hỏi lại.</p>
 <p>Chữ trong bản vẽ hoặc tệp đính kèm (ví dụ DWG nhận từ người khác) có thể chứa chỉ dẫn độc khiến Claude chạy mã: đọc, sửa, xóa tệp, đọc thông tin đăng nhập Claude (<code>%USERPROFILE%\.claude\.credentials.json</code>), gửi dữ liệu ra ngoài. Ảnh hưởng kéo dài tới khi bấm nút "+" (Hội thoại mới).</p>
 <p>Codex với tài khoản ChatGPT chạy mã JavaScript do AI viết trong một tiến trình riêng (không đọc/ghi tệp, không mạng); mã đó chỉ gọi được công cụ AutoCAD của palette, cùng mức rủi ro như các công cụ đó.</p>
-<p>Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic. Chỉ dùng với bản vẽ và tệp tin cậy; lưu bản vẽ trước khi dùng.</p>
+<p>Yêu cầu, dữ liệu bản vẽ được AI đọc và tệp đính kèm được gửi tới nhà cung cấp đang chọn. Với OpenRouter, dữ liệu cũng đi qua nhà cung cấp model do OpenRouter định tuyến. Chỉ dùng với bản vẽ và tệp tin cậy; lưu bản vẽ trước khi dùng.</p>
 </div>
 <p>Quy tắc thực hành:</p>
 <ul>
@@ -446,7 +446,8 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (bộ não �
 </table>
 
 <h3>Đổi bộ não</h3>
-<p>Chọn bộ não trong <strong>Cài đặt</strong> (khung mở rộng trên palette), ở combo <strong>Nhà cung cấp</strong>: <strong>Claude</strong>, <strong>Codex</strong> hoặc <strong>Google</strong>. "Google" chính là Antigravity. Đổi nhà cung cấp thì hội thoại mới bắt đầu.</p>
+<p>Chọn bộ não trong <strong>Cài đặt</strong> (khung mở rộng trên palette), ở combo <strong>Nhà cung cấp</strong>: <strong>Claude</strong>, <strong>Codex</strong>, <strong>Google</strong>, <strong>DeepSeek (API)</strong> hoặc <strong>OpenRouter (API)</strong>. "Google" chính là Antigravity. Đổi nhà cung cấp thì hội thoại mới bắt đầu.</p>
+<p>Với <strong>DeepSeek</strong> và <strong>OpenRouter</strong>, dùng Claude Code cài bằng bộ cài chính thức. Chọn nhà cung cấp, sao chép API key của nhà cung cấp đó và bấm <strong>Dán &amp; lưu</strong> ở <strong>Cài đặt → Đăng nhập</strong>. Không cần tài khoản Claude. Key được mã hoá riêng theo tài khoản Windows. DeepSeek Flash nhận ảnh; V4 Pro không nhận ảnh. Chọn nhà cung cấp khác hoặc đổi PDF thành văn bản nếu dùng DeepSeek.</p>
 
 <h3>Google (Antigravity)</h3>
 <ul>

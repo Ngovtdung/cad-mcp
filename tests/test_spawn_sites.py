@@ -117,7 +117,7 @@ check("M2: ProviderEnv gọi RuntimeScrub; palette chỉ gọi Prov.RuntimeScrub
 
 check("Spawn: codex/gemini PrepareHome SAU NewPsi, TRƯỚC Process.Start; lỗi PrepareHome thì DropKey", body_of("Live Spawn(").find("NewPsi(prov") < body_of("Live Spawn(").find("Prov.PrepareHome(") < body_of("Live Spawn(").find("Process.Start(psi)")
       and "catch (Exception) { DropKey(psi); throw; }" in body_of("Live Spawn("))
-check("Spawn: ENABLE_TOOL_SEARCH chỉ cho claude (env của Claude không đổi, codex/gemini không bị đặt thêm)", 'if (prov == Prov.Claude) psi.EnvironmentVariables["ENABLE_TOOL_SEARCH"]' in body_of("Live Spawn("))
+check("Spawn: ENABLE_TOOL_SEARCH chỉ cho claude (env của Claude không đổi, codex/gemini không bị đặt thêm)", 'if (Prov.UsesClaudeCli(prov)) psi.EnvironmentVariables["ENABLE_TOOL_SEARCH"]' in body_of("Live Spawn("))
 check("T6/§10: Google không bao giờ authenticate ở bắt tay / Live: không còn AcpAuthenticate / KeyOk / \"authenticate\" ở nguồn Providers.cs + ClaudePalette.cs; AcpHandshake không có authenticate", "AcpAuthenticate" not in pr and "AcpAuthenticate" not in src and "KeyOk" not in src and "authenticate" not in body_of("void AcpHandshake("))
 # 3.3.1 lô A (spec-login-autolink §4.3): "authenticate" chỉ ở AcpAuthOAuth; không LoginAcpArgs
 ai0 = pr.find("public static string AcpAuthOAuth(int id)")
@@ -251,11 +251,11 @@ check("Test-CodexMachineConfig: lỗi/liên kết/GetFolderPath rỗng = có v�
 # vòng review kỹ thuật 2 (mục 3-9)
 check("errlog/violation chỉ nhận khi có ProvState (codex/gemini), không từ stream của Claude", 'evType == "errlog" && L.State != null' in src and 'evType == "violation" && L.State != null' in src)
 check("RefreshProviderUi chỉ quét skill khi Cài đặt đang mở", "SettingsSection\")).IsExpanded) RefreshSkillStatus()" in body_of("void RefreshProviderUi("))
-check("stdin chỉ đóng khi !Warmable hoặc (không Job và là Claude): Gemini ấm giữ stdin", "if (!L.Warmable || (L.Job == null && L.Provider == Prov.Claude)) L.P.StandardInput.Close();" in body_of("void Write("))
+check("stdin chỉ đóng khi !Warmable hoặc (không Job và là Claude): Gemini ấm giữ stdin", "if (!L.Warmable || (L.Job == null && Prov.UsesClaudeCli(L.Provider))) L.P.StandardInput.Close();" in body_of("void Write("))
 check("OnDone: Job == null với ProvState -> KillLive", "L.State != null && (L.State.Failed || (L.Provider == Prov.Gemini && L.Job == null))) KillLive();" in body_of("void OnDone("))
 check("AcpHandshake: kiểm session id sau session/new; session/load lỗi -> session/new + ghi chú", "!Attach.IsSessionId(st.Sid)" in body_of("void AcpHandshake(") and "st.LoadFailed" in body_of("void AcpHandshake(") and "Không mở lại được cuộc trò chuyện cũ" in body_of("void AcpHandshake("))
 check("result lỗi khi chưa ghi (bắt tay hỏng): chip về hàng chờ", "isErr && !t.Written && L.State != null" in body_of("void ReadLoop("))
-check("Died: codex/gemini chưa gửi được + có lỗi ghi -> lý do gửi thắng đuôi stderr", "t.Provider != Prov.Claude && !t.Written && we != null" in body_of("void Died("))
+check("Died: codex/gemini chưa gửi được + có lỗi ghi -> lý do gửi thắng đuôi stderr", "!Prov.UsesClaudeCli(t.Provider) && !t.Written && we != null" in body_of("void Died("))
 lk = pv[pv.find("public static void LockDir("):pv.find("public static bool OwnerOk(DirectorySecurity sec)")]
 fr = pv[pv.find("public static void FreshLockedDir("):pv.find("public static string PdfFileName(")]
 check("C3: LockDir kiểm chủ + liên kết TRƯỚC SetAccessControl; FreshLockedDir kiểm chủ trước khi xoá", 0 < lk.find("OwnerOk(") < lk.find("di.SetAccessControl(sec)") and "IsReparsePoint(dir)" in lk and 0 < fr.find("OwnerOk(") < fr.find("Directory.Delete(dir, true)"))

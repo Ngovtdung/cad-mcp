@@ -60,11 +60,11 @@ class FakeDoc:
 
 # 1. xoá biến xác thực (F1, tiền tố, hoa thường)
 for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_CUSTOM_HEADERS", "CLAUDE_CODE_OAUTH_TOKEN",
-          "CLAUDE_CODE_USE_BEDROCK", "AWS_BEARER_TOKEN_BEDROCK", "CLAUDE_API_KEY", "anthropic_foundry_x"):
+          "CLAUDE_CODE_USE_BEDROCK", "AWS_BEARER_TOKEN_BEDROCK", "CLAUDE_API_KEY", "anthropic_foundry_x", "DEEPSEEK_API_KEY", "openrouter_api_key"):
     os.environ[k] = "dummy"
 os.environ["CLAUDE_CODE_GIT_BASH_PATH"] = "keep"
 load({})
-left = [k for k in os.environ if k.upper().startswith(("ANTHROPIC_", "CLAUDE_CODE_USE_", "CLAUDE_CODE_OAUTH_"))
+left = [k for k in os.environ if k.upper().startswith(("ANTHROPIC_", "CLAUDE_CODE_USE_", "CLAUDE_CODE_OAUTH_", "DEEPSEEK_", "OPENROUTER_"))
         or k.upper() in ("AWS_BEARER_TOKEN_BEDROCK", "CLAUDE_API_KEY")]
 check("server.py xoá mọi biến xác thực", left == [], left)
 check("server.py giữ biến khác", os.environ.get("CLAUDE_CODE_GIT_BASH_PATH") == "keep")

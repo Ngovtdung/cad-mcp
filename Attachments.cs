@@ -852,7 +852,7 @@ namespace ClaudeCad
         // Hai mảng dưới đây PHẢI trùng $AuthPrefixes/$AuthNames trong installer\claude-cli.ps1 (-Mode status); tests\test_spawn_sites.py so hai bên.
         // spec-multi-provider §5.3: thêm biến xác thực của Codex / Gemini; xoá ở MỌI spawn (cả claude), TRƯỚC khi đặt CODEX_HOME / GEMINI_CLI_HOME / key.
         // Cũng phải trùng installer\claude-cli.ps1 (+ ai-cli.ps1, server.py _AUTH_*): tests\test_spawn_sites.py so các nơi
-        static readonly string[] AuthPrefixes = { "ANTHROPIC_", "CLAUDE_CODE_USE_", "CLAUDE_CODE_OAUTH_", "OPENAI_", "CODEX_", "AZURE_OPENAI_", "GEMINI_", "GOOGLE_GENAI_", "GOOGLE_CLOUD_", "GOOGLE_GEMINI_", "GOOGLE_VERTEX_", "VERTEX_" };
+        static readonly string[] AuthPrefixes = { "ANTHROPIC_", "DEEPSEEK_", "OPENROUTER_", "CLAUDE_CODE_USE_", "CLAUDE_CODE_OAUTH_", "OPENAI_", "CODEX_", "AZURE_OPENAI_", "GEMINI_", "GOOGLE_GENAI_", "GOOGLE_CLOUD_", "GOOGLE_GEMINI_", "GOOGLE_VERTEX_", "VERTEX_" };
         static readonly string[] AuthNames = { "AWS_BEARER_TOKEN_BEDROCK", "CLAUDE_API_KEY", "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS" };
         public static bool IsAuthVar(string name)
         {
@@ -1795,7 +1795,7 @@ namespace ClaudeCad
         public const int ToolsMax = 200, AttMax = 10, LineMax = 16384;
         const string ToolPrefix = "mcp__autocad__";
         static readonly Regex ModelRe = new Regex("^[a-z0-9.\\-]{1,32}\\z"), ToolRe = new Regex("^[A-Za-z0-9_]{1,64}\\z"),
-            VerRe = new Regex("^[0-9]{1,5}(\\.[0-9]{1,5}){0,3}\\z"), ProvRe = new Regex("^(codex|gemini)\\z"), HistRe = new Regex("^(file|ram|ro|off)\\z");
+            VerRe = new Regex("^[0-9]{1,5}(\\.[0-9]{1,5}){0,3}\\z"), ProvRe = new Regex("^(codex|gemini|deepseek|openrouter)\\z"), HistRe = new Regex("^(file|ram|ro|off)\\z");
         static readonly Regex ViolRe = new Regex("^[A-Za-z0-9_.\\-:?]{1,200}\\z");   // viol: "<why>:<tool>:<kind>" (tool / kind đã qua Diag)
         static readonly string[] Types = { "png", "jpg", "jpeg", "bmp", "gif", "webp", "pdf", "txt", "csv", "json", "lsp", "py", "md", "xlsx", "xls", "paste", "capture" };
         static readonly string[] Modes = { "doc", "dedup" };

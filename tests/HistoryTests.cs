@@ -692,6 +692,16 @@ static partial class AttachTests
             Check("H12: tệp không có -> true, brain 0", History.DeleteOne(dir, HKey(), cd, ch, out brain, out warn) && brain == 0, null);
             Check("H12: khoá sai dạng -> false", !History.DeleteOne(dir, "..\\x", cd, ch, out brain, out warn), null);
 
+            // Gateway dùng transcript riêng: không xoá bản trùng SID trong hồ sơ nhà cung cấp khác.
+            string kg = HKey(), dg = HSid(), og = HSid();
+            string ddir = Path.Combine(Prov.GatewayDir(root, Prov.DeepSeek), "projects", "p");
+            string odir = Path.Combine(Prov.GatewayDir(root, Prov.OpenRouter), "projects", "p");
+            HWrite(dir, kg, HR("u", 1, "gateway"), HS(1, Prov.DeepSeek, dg, null), HS(1, Prov.OpenRouter, og, null));
+            string dt = Path.Combine(ddir, dg + ".jsonl"), ot = Path.Combine(odir, og + ".jsonl"), decoy = Path.Combine(ddir, og + ".jsonl");
+            PFile(dt); PFile(ot); PFile(decoy);
+            Check("H12: xoá transcript gateway ở đúng hồ sơ", History.DeleteOne(dir, kg, cd, ch, out brain, out warn, root)
+                && brain == 2 && !File.Exists(dt) && !File.Exists(ot) && File.Exists(decoy), null);
+
             // tệp lịch sử xoá LỖI (đang được giữ) -> không xoá gì phía bộ não (I5.6)
             string k2 = HKey();
             PFile(Path.Combine(cd, "projects", "p1", X + ".jsonl"));

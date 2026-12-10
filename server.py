@@ -30,7 +30,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 # spec-3.2 QĐ 20: cũng xoá token bridge cadx (CAD_CLAUDE_BRIDGE_*), mọi hoa/thường; os.environ.pop gọi SetEnvironmentVariableW nên tiến trình con của run_python cũng không thấy.
 # Phòng thủ nhiều lớp, KHÔNG phải ranh giới: cùng user vẫn đọc được env của tiến trình cha (§4).
 # spec-multi-provider §5.3 + review L6: thêm biến xác thực của Codex / Gemini (cùng danh sách Attachments.cs; tests\test_spawn_sites.py so).
-_AUTH_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_", "CLAUDE_CODE_OAUTH_", "OPENAI_", "CODEX_", "AZURE_OPENAI_", "GEMINI_", "GOOGLE_GENAI_",
+_AUTH_PREFIXES = ("ANTHROPIC_", "DEEPSEEK_", "OPENROUTER_", "CLAUDE_CODE_USE_", "CLAUDE_CODE_OAUTH_", "OPENAI_", "CODEX_", "AZURE_OPENAI_", "GEMINI_", "GOOGLE_GENAI_",
                   "GOOGLE_CLOUD_", "GOOGLE_GEMINI_", "GOOGLE_VERTEX_", "VERTEX_", "CAD_CLAUDE_BRIDGE_")
 _AUTH_NAMES = ("AWS_BEARER_TOKEN_BEDROCK", "CLAUDE_API_KEY", "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS")
 for _k in [k for k in os.environ if k.upper().startswith(_AUTH_PREFIXES) or k.upper() in _AUTH_NAMES]:

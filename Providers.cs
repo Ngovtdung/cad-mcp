@@ -22,11 +22,13 @@ namespace ClaudeCad
 
     public static class Prov
     {
-        public const string Claude = "claude", Codex = "codex", Gemini = "gemini";
+        public const string Claude = "claude", Codex = "codex", Gemini = "gemini", DeepSeek = "deepseek", OpenRouter = "openrouter";
         public const string AccountMode = "account", ApiKeyMode = "apikey";  // mã lưu registry (như 3.1.0)
-        public static readonly string[] All = { Claude, Codex, Gemini };
-        static readonly string[] Labels = { "Claude (Anthropic)", "Codex (OpenAI)", "Google (Antigravity)" };
-        static readonly string[] Shorts = { "Claude", "Codex", "Google" };
+        public static readonly string[] All = { Claude, Codex, Gemini, DeepSeek, OpenRouter };
+        static readonly string[] Labels = { "Claude (Anthropic)", "Codex (OpenAI)", "Google (Antigravity)", "DeepSeek (API)", "OpenRouter (API)" };
+        static readonly string[] Shorts = { "Claude", "Codex", "Google", "DeepSeek", "OpenRouter" };
+        public static bool IsGateway(string p) { return p == DeepSeek || p == OpenRouter; }
+        public static bool UsesClaudeCli(string p) { return p == Claude || IsGateway(p); }
 
         // registry "Provider": thiếu = claude (nâng cấp từ 3.1.x); sai kiểu / lạ = null -> không spawn (fail-closed)
         public static string Parse(object raw)
@@ -43,20 +45,22 @@ namespace ClaudeCad
         // ---------- đăng nhập: tên giá trị registry, nhãn, chế độ mặc định theo provider ----------
 
         public static string AuthModeName(string p) { return p == Claude ? "AuthMode" : "AuthMode." + p; }
-        public static string BlobName(string p) { return p == Codex ? "CodexKeyDpapi" : p == Gemini ? "GeminiKeyDpapi" : "ApiKeyDpapi"; }
+        public static string BlobName(string p) { return p == Codex ? "CodexKeyDpapi" : p == Gemini ? "GeminiKeyDpapi" : IsGateway(p) ? "GatewayKeyDpapi." + p : "ApiKeyDpapi"; }
         // raw = giá trị thô registry. Không có giá trị: account. Sai kiểu / lạ = null (fail-closed). Google (Antigravity) CHỈ có chế độ tài khoản: mọi giá trị cũ (apikey...) = account (MigrateGoogle dọn registry)
         public static string AuthModeFor(string p, object raw)
         {
             if (Array.IndexOf(All, p) < 0) return null;
             if (p == Gemini) return AccountMode;
+            if (IsGateway(p)) return raw == null || ApiKeyMode.Equals(raw) ? ApiKeyMode : null;
             if (raw == null) return AccountMode;
             string v = raw as string;
             return v == AccountMode || v == ApiKeyMode ? v : null;
         }
         // thứ tự mục của combo Đăng nhập; Google chỉ có tài khoản
-        public static string[] AuthModes(string p) { return p == Gemini ? new[] { AccountMode } : new[] { AccountMode, ApiKeyMode }; }
+        public static string[] AuthModes(string p) { return p == Gemini ? new[] { AccountMode } : IsGateway(p) ? new[] { ApiKeyMode } : new[] { AccountMode, ApiKeyMode }; }
         public static string[] AuthLabels(string p)
         {
+            if (IsGateway(p)) return new[] { "API key " + Short(p) };
             if (p == Codex) return new[] { "Tài khoản ChatGPT", "API key OpenAI" };
             if (p == Gemini) return new[] { "Tài khoản Google (Google AI Pro/Ultra)" };
             return new[] { "Tài khoản Claude", "API key" };
@@ -71,11 +75,22 @@ namespace ClaudeCad
         {
             if (p == Claude) return Attach.ApiKeyProblem(k);
             if (p == Gemini) return "Google (Antigravity) không dùng API key.";
+            if (IsGateway(p))
+            {
+                if (string.IsNullOrEmpty(k)) return "Chưa nhập API key.";
+                string prefix = p == DeepSeek ? "sk-" : "sk-or-v1-";
+                if (k.Length < 32 || k.Length > 512 || !k.StartsWith(prefix, StringComparison.Ordinal)
+                    || (p == DeepSeek && (k.StartsWith("sk-ant-", StringComparison.Ordinal) || k.StartsWith("sk-or-", StringComparison.Ordinal)
+                        || k.StartsWith("sk-proj-", StringComparison.Ordinal) || k.StartsWith("sk-svcacct-", StringComparison.Ordinal))))
+                    return "Định dạng API key không hợp lệ cho " + Short(p) + ".";
+                return KeyChars(k, prefix.Length);
+            }
             if (p != Codex) return "Nhà cung cấp lạ.";
             if (string.IsNullOrEmpty(k)) return "Chưa nhập API key.";
             {
                 if (k.Length < 40 || k.Length > 512) return "API key có độ dài không hợp lệ.";
                 if (k.StartsWith("sk-ant-", StringComparison.Ordinal)) return "Đây là key của Anthropic (Claude), không phải key OpenAI.";
+                if (k.StartsWith("sk-or-", StringComparison.Ordinal)) return "Đây là key của OpenRouter, không phải key OpenAI.";
                 if (!k.StartsWith("sk-", StringComparison.Ordinal)) return "API key của OpenAI phải bắt đầu bằng sk-.";
                 return KeyChars(k, 3);
             }
@@ -93,7 +108,7 @@ namespace ClaudeCad
         // Entropy DPAPI riêng mỗi provider: chặn tráo blob giữa provider (blob Codex không giải được ở ô Gemini...)
         static byte[] Entropy(string p)
         {
-            return Encoding.ASCII.GetBytes(p == Codex ? "ClaudeCad.CodexKey.v1" : p == Gemini ? "ClaudeCad.GeminiKey.v1" : "ClaudeCad.ApiKey.v1");
+            return Encoding.ASCII.GetBytes(p == Codex ? "ClaudeCad.CodexKey.v1" : p == Gemini ? "ClaudeCad.GeminiKey.v1" : IsGateway(p) ? "ClaudeCad.GatewayKey." + p + ".v1" : "ClaudeCad.ApiKey.v1");
         }
         public static string Protect(string p, string key) { return Convert.ToBase64String(Attach.Dpapi(Encoding.UTF8.GetBytes(key), true, Entropy(p))); }
         public static string Unprotect(string p, string b64)  // null: rỗng / hỏng / không giải được (khác user, khác máy, khác provider)
@@ -103,6 +118,52 @@ namespace ClaudeCad
             try { raw = Convert.FromBase64String(b64); } catch (FormatException) { return null; }
             byte[] b = Attach.Dpapi(raw, false, Entropy(p));
             return b == null ? null : Encoding.UTF8.GetString(b);
+        }
+
+        // Gateway dùng giao thức Anthropic và cùng đường chạy stream-json/MCP của Claude Code.
+        // Hồ sơ riêng: không dùng phiên đăng nhập hay transcript của Anthropic.
+        internal static string GatewayDir(string home, string p)
+        {
+            if (!IsGateway(p)) throw new ArgumentException("provider");
+            return Path.Combine(home, "gateway-" + p);
+        }
+
+        internal static string GatewayUrl(string p)
+        {
+            if (p == DeepSeek) return "https://api.deepseek.com/anthropic";
+            if (p == OpenRouter) return "https://openrouter.ai/api";
+            throw new ArgumentException("provider");
+        }
+
+        internal static void GatewayEnv(StringDictionary env, string p, string home, string key)
+        {
+            string url = GatewayUrl(p);
+            if (KeyProblem(p, key) != null) throw new ArgumentException("API key không hợp lệ.");
+            Attach.AuthEnv(env, null);
+            RuntimeScrub(env);
+            env.Remove("CLAUDE_CODE_SUBAGENT_MODEL");
+            env.Remove("CLAUDE_CODE_EFFORT_LEVEL");
+            env.Remove("CLAUDE_CODE_AUTO_COMPACT_WINDOW");
+            env.Remove("DISABLE_NON_ESSENTIAL_MODEL_CALLS");
+            env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1";
+            env["CLAUDE_CONFIG_DIR"] = GatewayDir(home, p);
+            env["ANTHROPIC_BASE_URL"] = url;
+            env["ANTHROPIC_API_KEY"] = "";
+            env["ANTHROPIC_AUTH_TOKEN"] = key;
+            string model = p == DeepSeek ? "deepseek-flash" : "~anthropic/claude-sonnet-latest";
+            env["ANTHROPIC_MODEL"] = model;
+            env["ANTHROPIC_DEFAULT_SONNET_MODEL"] = model;
+            env["ANTHROPIC_DEFAULT_OPUS_MODEL"] = p == DeepSeek ? "deepseek-v4-pro" : "~anthropic/claude-opus-latest";
+            env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = p == DeepSeek ? model : "~anthropic/claude-haiku-latest";
+            env["CLAUDE_CODE_SUBAGENT_MODEL"] = model;
+        }
+
+        internal static string AttachmentProblem(string p, string model, bool hasImage, bool hasPdf)
+        {
+            if (p != DeepSeek) return null;
+            if (hasPdf) return "DeepSeek không nhận PDF đính kèm theo cách palette gửi. Hãy đổi PDF thành văn bản hoặc chọn nhà cung cấp khác.";
+            if (hasImage && model == "deepseek-v4-pro") return "DeepSeek V4 Pro không đọc ảnh. Chọn DeepSeek Flash hoặc bỏ ảnh rồi gửi lại.";
+            return null;
         }
 
         // ---------- đường dẫn cố định (không tìm PATH) ----------
@@ -673,12 +734,13 @@ namespace ClaudeCad
         public static string[] ModelItems(string p, string dflt)
         {
             var l = new List<string> { dflt };
-            l.AddRange(p == Codex ? CodexModels : p == Gemini ? GeminiModels : new[] { "sonnet", "opus", "haiku", "fable" });
+            l.AddRange(p == Codex ? CodexModels : p == Gemini ? GeminiModels : p == DeepSeek ? new[] { "deepseek-flash", "deepseek-v4-pro" } : p == OpenRouter ? new[] { "sonnet", "opus", "haiku" } : new[] { "sonnet", "opus", "haiku", "fable" });
             return l.ToArray();
         }
         public static string[] EffortItems(string p, string dflt)
         {
             if (p == Gemini) return new[] { dflt, "low", "medium", "high", "xhigh" };  // D11: configId thought_level
+            if (p == DeepSeek) return new[] { dflt, "high", "max" };
             if (p == Codex) return new[] { dflt, "low", "medium", "high", "xhigh", "max" };  // bỏ ultra (spec §2.4)
             return new[] { dflt, "low", "medium", "high", "xhigh", "max" };
         }
@@ -1104,6 +1166,16 @@ namespace ClaudeCad
         {
             if (p == Claude) return Attach.AuthHint(msg, api);
             if (string.IsNullOrEmpty(msg)) return null;
+            if (IsGateway(p))
+            {
+                if (Has(msg, "401") || Has(msg, "invalid api key") || Has(msg, "authentication failed"))
+                    return "API key " + Short(p) + " bị từ chối. Kiểm tra key trong Cài đặt.";
+                if (Has(msg, "402") || Has(msg, "insufficient balance") || Has(msg, "credit balance"))
+                    return "Kiểm tra số dư tài khoản " + Short(p) + ".";
+                if (Http429.IsMatch(msg) || Has(msg, "rate limit"))
+                    return Short(p) + " đang giới hạn số yêu cầu. Đợi một lúc rồi thử lại.";
+                return null;
+            }
             if (p == Codex)
             {
                 if (Has(msg, "Missing bearer or basic authentication"))

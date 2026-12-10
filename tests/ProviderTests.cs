@@ -62,12 +62,12 @@ static partial class AttachTests
         Eq("blob: codex", Prov.BlobName("codex"), "CodexKeyDpapi");
         Eq("blob: gemini", Prov.BlobName("gemini"), "GeminiKeyDpapi");
         foreach (string pv in Prov.All)
-            foreach (string m in pv == "gemini" ? new[] { "account" } : new[] { "account", "apikey" })
+            foreach (string m in Prov.AuthModes(pv))
                 Eq("authmode: chỉ số khứ hồi " + pv + "/" + m, Prov.AuthFromIndex(pv, Prov.AuthIndex(pv, m)), m);
         Eq("authlabels: claude giữ nhãn 3.1.1", string.Join("|", Prov.AuthLabels("claude")), "Tài khoản Claude|API key");
         Eq("authlabels: gemini chỉ còn tài khoản", string.Join("|", Prov.AuthLabels("gemini")), "Tài khoản Google (Google AI Pro/Ultra)");
         Eq("authmodes: gemini chỉ account", string.Join("|", Prov.AuthModes("gemini")), "account");
-        Eq("authlabels: nhãn provider", string.Join("|", Prov.LabelList()), "Claude (Anthropic)|Codex (OpenAI)|Google (Antigravity)"); Eq("prov: tên ngắn Google", Prov.Short("gemini"), "Google");
+        Eq("authlabels: nhãn provider", string.Join("|", Prov.LabelList()), "Claude (Anthropic)|Codex (OpenAI)|Google (Antigravity)|DeepSeek (API)|OpenRouter (API)"); Eq("prov: tên ngắn Google", Prov.Short("gemini"), "Google");
 
         // ---- KeyProblem ----
         var rnd = new Random(20261120);
@@ -86,6 +86,45 @@ static partial class AttachTests
         Check("key: provider lạ", Prov.KeyProblem("x", ck) != null, null);
         Check("key: câu lỗi không chứa key", (Prov.KeyProblem("codex", "sk-SECRETSECRET" + new string('!', 40)) ?? "").IndexOf("SECRET") < 0
             && (Prov.KeyProblem("gemini", "AIzaSECRETSECRET") ?? "").IndexOf("SECRET") < 0, null);
+
+        // Gateway chỉ hỗ trợ API key; key và hồ sơ tách riêng.
+        string ds = "sk-" + new string('D', 32), or = "sk-or-v1-" + new string('R', 64);
+        foreach (string pv in new[] { Prov.DeepSeek, Prov.OpenRouter })
+        {
+            Eq("gateway: auth mặc định " + pv, Prov.AuthModeFor(pv, null), Prov.ApiKeyMode);
+            Eq("gateway: không account " + pv, Prov.AuthModeFor(pv, Prov.AccountMode), null);
+            Eq("gateway: auth mode duy nhất " + pv, Prov.AuthModes(pv).Length, 1);
+            Check("gateway: che key " + pv, !Attach.Redact(pv == Prov.DeepSeek ? ds : or).Contains(pv == Prov.DeepSeek ? ds : or), null);
+        }
+        Check("gateway: key OpenRouter bị từ chối ở DeepSeek và Codex", Prov.KeyProblem(Prov.DeepSeek, or) != null && Prov.KeyProblem(Prov.Codex, or) != null, null);
+        Check("gateway: key OpenAI dạng project bị từ chối ở DeepSeek", Prov.KeyProblem(Prov.DeepSeek, "sk-proj-" + new string('P', 40)) != null, null);
+        Check("gateway: key thiếu hoặc có dòng mới bị từ chối", Prov.KeyProblem(Prov.DeepSeek, null) != null && Prov.KeyProblem(Prov.OpenRouter, or + "\n") != null, null);
+        var gEnv = new System.Collections.Specialized.StringDictionary();
+        gEnv["OPENAI_API_KEY"] = ck;
+        gEnv["ANTHROPIC_BASE_URL"] = "https://invalid.example";
+        gEnv["OPENROUTER_API_KEY"] = or;
+        gEnv["NODE_OPTIONS"] = "--inspect";
+        gEnv["HTTPS_PROXY"] = "test-proxy";
+        Prov.GatewayEnv(gEnv, Prov.DeepSeek, Path.GetTempPath(), ds);
+        Eq("gateway: DeepSeek HTTPS chính thức", gEnv["ANTHROPIC_BASE_URL"], "https://api.deepseek.com/anthropic");
+        Eq("gateway: DeepSeek chỉ dùng token riêng", gEnv["ANTHROPIC_AUTH_TOKEN"], ds);
+        Eq("gateway: DeepSeek Flash mặc định", gEnv["ANTHROPIC_MODEL"], "deepseek-flash");
+        Check("gateway: bỏ key / runtime kế thừa, giữ proxy", gEnv["OPENAI_API_KEY"] == null && gEnv["OPENROUTER_API_KEY"] == null
+            && gEnv["NODE_OPTIONS"] == null && gEnv["HTTPS_PROXY"] == "test-proxy", null);
+        string dsDir = gEnv["CLAUDE_CONFIG_DIR"];
+        Prov.GatewayEnv(gEnv, Prov.OpenRouter, Path.GetTempPath(), or);
+        Eq("gateway: OpenRouter HTTPS chính thức", gEnv["ANTHROPIC_BASE_URL"], "https://openrouter.ai/api");
+        Check("gateway: đổi hồ sơ, key và model khi đổi provider", gEnv["CLAUDE_CONFIG_DIR"] != dsDir
+            && gEnv["ANTHROPIC_AUTH_TOKEN"] == or && gEnv["ANTHROPIC_API_KEY"] == "" && gEnv["ANTHROPIC_MODEL"] != "deepseek-flash", null);
+        Attach.AuthEnv(gEnv, null);
+        Check("gateway: auth scrub bỏ token và URL", gEnv["ANTHROPIC_AUTH_TOKEN"] == null && gEnv["ANTHROPIC_BASE_URL"] == null, null);
+        Check("gateway: DeepSeek chặn PDF và ảnh Pro, Flash nhận ảnh",
+            Prov.AttachmentProblem(Prov.DeepSeek, "deepseek-flash", false, true) != null
+            && Prov.AttachmentProblem(Prov.DeepSeek, "deepseek-v4-pro", true, false) != null
+            && Prov.AttachmentProblem(Prov.DeepSeek, "deepseek-flash", true, false) == null, null);
+        string blobDs = Prov.Protect(Prov.DeepSeek, ds);
+        Eq("gateway: DPAPI đọc trong đúng provider", Prov.Unprotect(Prov.DeepSeek, blobDs), ds);
+        Eq("gateway: DPAPI không đọc chéo provider", Prov.Unprotect(Prov.OpenRouter, blobDs), null);
 
         // ---- DPAPI: entropy riêng mỗi provider ----
         string blobC = Prov.Protect("codex", ck);

@@ -1,6 +1,6 @@
 # ClaudeCAD
 
-ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong AutoCAD để trò chuyện với Claude AI, Codex hoặc Google (Antigravity). Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc và sửa bản vẽ đang mở.
+ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong AutoCAD để trò chuyện với Claude AI, Codex, Google (Antigravity), DeepSeek hoặc OpenRouter. Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc và sửa bản vẽ đang mở.
 
 ## Có gì mới ở 3.3.3
 
@@ -60,18 +60,20 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong Au
 ## Cách dùng
 
 - **Đăng nhập** (trong **Cài đặt**): **Tài khoản Claude** (mặc định) thì chọn **Đăng nhập Claude** khi Setup hỏi, hoặc gõ `/login` trong palette. **API key** thì nhập bằng nút **Dán & lưu**; key được mã hoá và lưu trên máy này. Đăng nhập báo lỗi 403 nghĩa là tổ chức đang chặn Claude Code; liên hệ quản trị viên CNTT.
-- **Chọn bộ não** (trong **Cài đặt**, combo **Nhà cung cấp**): **Claude**, **Codex** hoặc **Google** (Antigravity). Đổi nhà cung cấp thì hội thoại mới bắt đầu.
+- **Chọn bộ não** (trong **Cài đặt**, combo **Nhà cung cấp**): **Claude**, **Codex**, **Google** (Antigravity), **DeepSeek (API)** hoặc **OpenRouter (API)**. Đổi nhà cung cấp thì hội thoại mới bắt đầu.
   - **Codex**: bấm **Quản lý ▾** → **Đăng nhập Codex…** (hoặc gõ `/login`). Trình duyệt mở ra, bạn tự đăng nhập bằng tài khoản ChatGPT.
   - **Google**: gõ `/login`. Palette đăng nhập ngầm: không có cửa sổ console và không phải dán mã. Trình duyệt mở ra, bạn tự đăng nhập bằng tài khoản Google AI Pro/Ultra. Đăng nhập này dùng chung với Antigravity IDE trên cùng tài khoản Windows; nếu máy đã đăng nhập Antigravity IDE thì không cần làm gì thêm. Sau 5 phút chưa xong thì đăng nhập tự huỷ; gõ `/login` lần nữa để huỷ ngay. Nếu Google vẫn đòi mã, gõ `/login code` để đăng nhập thủ công (mở cửa sổ console, dán mã từ trang Google).
+  - **DeepSeek / OpenRouter**: chọn nhà cung cấp, sao chép key từ trang của nhà cung cấp, rồi bấm **Dán & lưu** trong **Cài đặt → Đăng nhập**. Không cần đăng nhập Claude. Hai chế độ này dùng Claude Code (bản cài chính thức) để kết nối MCP AutoCAD qua [DeepSeek](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/) hoặc [OpenRouter](https://openrouter.ai/docs/guides/coding-agents/claude-code-integration). Key được mã hoá riêng từng nhà cung cấp bằng Windows DPAPI. Dùng **Xoá** ở ô key để xoá key đã lưu.
+  - **Model**: DeepSeek mặc định dùng Flash; có thể chọn V4 Pro. Flash nhận ảnh, Pro không nhận ảnh. Palette chưa gửi PDF trực tiếp cho DeepSeek; hãy chuyển PDF sang văn bản hoặc chọn nhà cung cấp khác. Với OpenRouter, chọn Sonnet (mặc định), Opus hoặc Haiku.
   - **Đăng xuất Google**: gõ `/logout`. Palette hỏi xác nhận. Đăng xuất cũng làm Antigravity IDE trên tài khoản Windows này bị đăng xuất.
 - **Gửi yêu cầu**: gõ trong ô chat, **Enter** để gửi, **Shift+Enter** xuống dòng, **Esc** dừng Claude. Ví dụ: "Liệt kê các layer trong bản vẽ này", "Đổi màu các đối tượng này sang đỏ".
 - Nút **+** (Hội thoại mới, nằm bên trái **Dừng** và **Gửi**) bắt đầu hội thoại sạch, không còn ngữ cảnh cũ. Các hội thoại cũ vẫn được giữ; xem **Quản lý ▾ → Hội thoại cũ…**. Gợi ý trong `goi_y.txt`: bấm đúp để gửi luôn.
 - **Mẹo**: **Model** và **Mức suy nghĩ** (trong Cài đặt): mức cao trả lời kỹ hơn nhưng chậm, câu hỏi nhanh nên chọn low hoặc medium. Bật **Kèm đối tượng chọn** để gửi kèm đối tượng đang chọn trong AutoCAD. Phím chụp vùng Ctrl+Shift+X và ẩn/hiện palette Ctrl+5 chỉ hoạt động khi AutoCAD ở phía trước; nếu Ctrl+Shift+X làm UniKey đổi kiểu gõ, đổi sang Ctrl+Shift+Q trong Cài đặt. Trước khi gửi, kiểm tra đúng bản vẽ đang hoạt động. Đính kèm bằng kéo thả hoặc Ctrl+V, tối đa 10 tệp và 15 MB mỗi tin nhắn.
-- **An toàn**: Claude tự chạy lệnh AutoCAD và mã trên máy với quyền của bạn, không hỏi lại. Chỉ dùng với bản vẽ và tệp tin cậy, lưu bản vẽ trước khi dùng, và đọc kỹ kết quả trước khi lưu. Bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic. Chữ trong bản vẽ có thể chứa chỉ dẫn giả; khi chuyển sang việc khác, bấm nút **+** (Hội thoại mới).
+- **An toàn**: Claude tự chạy lệnh AutoCAD và mã trên máy với quyền của bạn, không hỏi lại. Chỉ dùng với bản vẽ và tệp tin cậy, lưu bản vẽ trước khi dùng, và đọc kỹ kết quả trước khi lưu. Yêu cầu, dữ liệu bản vẽ được AI đọc và tệp đính kèm được gửi tới nhà cung cấp đang chọn; với OpenRouter, dữ liệu cũng đi qua nhà cung cấp model do OpenRouter định tuyến. Chữ trong bản vẽ có thể chứa chỉ dẫn giả; khi chuyển sang việc khác, bấm nút **+** (Hội thoại mới).
 
 ## Skill
 
-Skill là tệp `SKILL.md` hướng dẫn bộ não cách làm một việc lặp lại trong AutoCAD. Skill dùng chung cho cả ba bộ não (Claude, Codex, Google). Skill nằm ở `%LOCALAPPDATA%\cad-mcp\.claude\skills\<tên>\SKILL.md`.
+Skill là tệp `SKILL.md` hướng dẫn bộ não cách làm một việc lặp lại trong AutoCAD. Skill dùng chung cho các nhà cung cấp. Skill nằm ở `%LOCALAPPDATA%\cad-mcp\.claude\skills\<tên>\SKILL.md`.
 
 Khi yêu cầu khớp mô tả skill, bộ não tự gọi công cụ `load_skill` của máy chủ AutoCAD để đọc skill rồi làm theo. Sửa mô tả skill có hiệu lực ở lượt hỏi kế tiếp.
 
@@ -90,9 +92,9 @@ Gọi skill bằng `/tên-skill nội dung cần làm`. Có thể nhờ Claude s
 
 - Lịch sử được lưu dạng văn bản thuần trong `%LOCALAPPDATA%\cad-mcp\history\`, chỉ trong hồ sơ người dùng của bạn, không bao giờ nằm cạnh tệp DWG. Khoá và token được che trước khi ghi. Không gõ mật khẩu vào khung chat.
 - Lịch sử gắn với bản vẽ đã lưu: bản vẽ mới (chưa lưu lần nào) sẽ được ghi vào lịch sử khi bạn lưu (Ctrl+S, Lưu thành, hoặc bấm Có khi được hỏi lưu lúc đóng bản vẽ hoặc thoát AutoCAD). Đóng mà không lưu thì hội thoại không được giữ.
-- Đổi bộ não (nhà cung cấp) sẽ gửi đoạn trích những gì bạn đã gõ tới nhà cung cấp mới.
+- Đổi bộ não có thể gửi đoạn trích những gì bạn đã gõ tới nhà cung cấp mới. Khi chuyển sang hoặc rời DeepSeek / OpenRouter, palette không tự gửi trích tin cũ.
 - Bản ghi Claude nằm trong `%USERPROFILE%\.claude` không bị xoá khi gỡ cài đặt. Nếu bạn đặt biến `CLAUDE_CONFIG_DIR`, palette không xoá được bản ghi Claude ở đó và sẽ hiện ghi chú.
-- Gỡ cài đặt sẽ xoá `%LOCALAPPDATA%\cad-mcp\history\`.
+- Gỡ cài đặt sẽ xoá lịch sử palette và các thư mục phiên riêng của DeepSeek / OpenRouter.
 
 ## Gỡ cài đặt
 

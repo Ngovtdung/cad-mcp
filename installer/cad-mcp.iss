@@ -75,6 +75,8 @@ Type: filesandordirs; Name: "{app}\__pycache__"
 Type: files; Name: "{app}\mcp.json"
 Type: filesandordirs; Name: "{app}\logs"
 Type: filesandordirs; Name: "{app}\history"
+Type: filesandordirs; Name: "{app}\gateway-deepseek"
+Type: filesandordirs; Name: "{app}\gateway-openrouter"
 ; Codex/Google: CLI cài bởi Setup + home RIÊNG của palette (auth.json của Codex; agy-home chứa cuộc trò chuyện + log) bị xoá khi gỡ
 Type: filesandordirs; Name: "{app}\cli"
 Type: filesandordirs; Name: "{app}\codex-home"
@@ -334,7 +336,7 @@ begin
     'Palette cho phép Claude TỰ ĐỘNG dùng mọi công cụ bản vẽ, gồm chạy lệnh AutoCAD và chạy mã Python trên máy này với quyền của bạn, không hỏi lại.' + #13#10#13#10 +
     'Chữ trong bản vẽ hoặc tệp đính kèm (ví dụ DWG nhận từ người khác) có thể chứa chỉ dẫn độc khiến Claude chạy mã: đọc, sửa, xoá tệp, ' +
     'đọc thông tin đăng nhập Claude (%USERPROFILE%\.claude\.credentials.json), gửi dữ liệu ra ngoài. Ảnh hưởng kéo dài tới khi bấm "Mới".' + #13#10#13#10 +
-    'Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới nhà cung cấp AI bạn chọn trong palette: Claude -> Anthropic; Codex -> OpenAI; Google -> Google (Antigravity). ' +
+    'Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới nhà cung cấp AI bạn chọn trong palette: Claude -> Anthropic; Codex -> OpenAI; Google -> Google (Antigravity); DeepSeek -> DeepSeek; OpenRouter -> OpenRouter và nhà cung cấp model do OpenRouter định tuyến. ' +
     'Mỗi nơi có điều khoản dữ liệu riêng; Codex và Antigravity (Google) chỉ được cài khi bạn chọn ở bước "Chọn tác vụ" và bị bỏ chọn mặc định.' + #13#10#13#10 +
     'Codex với tài khoản ChatGPT chạy mã JavaScript do AI viết trong một tiến trình riêng (không đọc/ghi tệp, không mạng); mã đó chỉ gọi được công cụ AutoCAD của palette, cùng mức rủi ro như các công cụ đó.' + #13#10#13#10 +
     'Thông tin đăng nhập nằm ở tệp riêng cho từng nhà cung cấp: Claude: %USERPROFILE%\.claude\.credentials.json; Codex: <thư mục cài>\codex-home\auth.json; ' +
