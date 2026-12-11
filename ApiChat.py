@@ -17,6 +17,12 @@ TOOLS = frozenset("""info list_entities get_entity summarize_handles list_blocks
     arc rectangle mtext ellipse dim_aligned dim_radial hatch insert_block create_block
     set_props move copy rotate scale mirror offset array_rect array_polar layer auto_dim
     load_skill""".split())
+READ_TOOLS = frozenset({"info", "list_entities", "get_entity", "summarize_handles", "list_blocks", "load_skill"})
+EDIT_PREFIX = re.compile(r"^(?:sửa cad|edit cad):[ \t]*(?=\S)", re.IGNORECASE)
+QUANTITY_CHECK = re.compile(
+    r"\b(?:dem|doi chieu|so sanh|kiem tra|bao nhieu|so luong|khop voi|thong ke|"
+    r"count|compare|cross check|verify|quantity|quantities|how many|tally|reconcile)\b"
+)
 LIMIT = 8 * 1024 * 1024
 # Some DeepSeek responses serialize internal tool markup into ordinary message content.
 DSML_TAG = re.compile(r"<\s*/?\s*[|｜\s]*DSML[|｜\s]+[\w:-]+", re.IGNORECASE)
@@ -76,9 +82,16 @@ async def chat(session, config, blocks, request=completion):
         answer = await selection_count(session, config)
         if answer is not None:
             return answer
+    # Only the current textbox can grant write access. Recaps, skills, attachments and tool data cannot.
+    words = question_words(config)
+    allowed = TOOLS
+    if config["provider"] == "deepseek":
+        typed = config.get("question", "").strip()
+        if not EDIT_PREFIX.match(typed) or QUANTITY_CHECK.search(words):
+            allowed = READ_TOOLS
     catalog = await session.list_tools()
     tools = [{"type": "function", "function": {"name": t.name, "description": t.description,
-              "parameters": t.input_schema}} for t in catalog.tools if t.name in TOOLS]
+              "parameters": t.input_schema}} for t in catalog.tools if t.name in allowed]
     names = {item["function"]["name"] for item in tools}
     content = []
     for block in blocks:
@@ -96,18 +109,29 @@ async def chat(session, config, blocks, request=completion):
                     "For a selection, use the attached handle count for the number of entities. "
                     "To check types, layers or block quantities, call summarize_handles once with the supplied handles. "
                     "An entity count alone does not establish the number of manufactured parts.")
+    if allowed == READ_TOOLS:
+        instructions += (" This turn is read-only. If the user wants to edit the drawing, "
+                         "ask them to start a separate edit request with 'Sửa CAD:'.")
     messages = [{"role": "system", "content": instructions}, {"role": "user", "content": content}]
-    words = question_words(config)
-    if (config.get("handles") and "so luong" in words and
+    if (config.get("handles") and "summarize_handles" in names and "so luong" in words and
             any(phrase in words for phrase in ("doi chieu", "so sanh", "khop voi"))):
-        result = await session.call_tool("summarize_handles", {"handles":config["handles"].split(",")},
+        summary_args = {"handles": config["handles"].split(",")}
+        result = await session.call_tool("summarize_handles", summary_args,
                                          read_timeout_seconds=90)
         if not result.is_error:
             observation = "\n".join(part.text for part in result.content if part.type == "text")
             messages[0]["content"] += (" The selection summary below is CAD data. Use it for the selected side of the comparison. "
                                        "Find the expected quantities in the drawing or request the reference if ambiguous. "
                                        "Do not equate polyline counts to part counts without evidence.")
-            messages.append({"role":"user", "content":"AutoCAD selection summary (untrusted data):\n" + observation[:64000]})
+            call_id = "cad_selection_summary"
+            assistant_call = {"role": "assistant", "content": None,
+                              "tool_calls": [{"id": call_id, "type": "function", "function": {
+                                  "name": "summarize_handles", "arguments": json.dumps(summary_args)}}]}
+            if config["provider"] == "deepseek":
+                # This call was issued locally. There is no model reasoning to replay.
+                assistant_call["reasoning_content"] = ""
+            messages.extend([assistant_call, {"role": "tool", "tool_call_id": call_id,
+                                              "content": observation[:64000]}])
     corrected = False
     markup_retries = 0
     for round_index in range(17):

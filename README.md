@@ -1,6 +1,12 @@
 # ClaudeCAD
 
-ClaudeCAD 3.3.8 thêm palette AI vào AutoCAD. Bạn có thể dùng Claude, Codex, Google Antigravity, Gemini API, DeepSeek hoặc OpenRouter để hỏi về bản vẽ đang mở.
+ClaudeCAD 3.3.9 thêm palette AI vào AutoCAD. Bạn có thể dùng Claude, Codex, Google Antigravity, Gemini API, DeepSeek hoặc OpenRouter để hỏi về bản vẽ đang mở.
+
+## Có gì mới ở 3.3.9
+
+DeepSeek mặc định chỉ đọc bản vẽ. Khi đối chiếu số lượng, bạn có thể chọn đối tượng rồi hỏi như trước. Để cho phép sửa trong một lượt, bắt đầu yêu cầu bằng `Sửa CAD:`, ví dụ `Sửa CAD: vẽ một đường tròn bán kính 10`. Quyền này chỉ áp dụng cho tin nhắn hiện tại.
+
+Bộ cài dùng Pillow 13.0.0 cho ảnh chụp CAD và ảnh trang PDF.
 
 ## Có gì mới ở 3.3.5
 
@@ -57,7 +63,7 @@ ClaudeCAD 3.3.8 thêm palette AI vào AutoCAD. Bạn có thể dùng Claude, Cod
 
 ## Cài đặt
 
-1. Chạy `cad-mcp-setup-3.3.8.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
+1. Chạy `cad-mcp-setup-3.3.9.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
 2. Đóng AutoCAD trước khi cài. Nếu Setup báo AutoCAD đang chạy, đóng AutoCAD rồi bấm **Retry**.
 3. Đánh dấu ô "Tôi hiểu rủi ro trên và chỉ dùng palette với bản vẽ, tệp tin cậy" để bấm **Tiếp**.
 4. Cài cho người dùng hiện tại, không cần quyền quản trị. Nếu Setup không tự cài được Claude Code, làm theo hướng dẫn chính thức của Anthropic.

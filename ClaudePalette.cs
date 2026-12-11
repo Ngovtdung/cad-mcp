@@ -435,6 +435,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         public readonly FrameworkElement Page;
         readonly TextBox input;
         readonly TextBlock hint, status, modelLabel, sugCount;
+        readonly string defaultInputHint;
         readonly StackPanel log, suggestions;
         readonly ScrollViewer logScroll;
         readonly Button stopBtn;
@@ -524,6 +525,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             Page =(FrameworkElement)XamlReader.Load(typeof(ClaudeUi).Assembly.GetManifestResourceStream("ClaudePalette.xaml"));
             input = (TextBox)Page.FindName("Input");
             hint = (TextBlock)Page.FindName("Hint");
+            defaultInputHint = hint.Text;
             status = (TextBlock)Page.FindName("Status");
             modelLabel = (TextBlock)Page.FindName("ModelLabel");
             sugCount = (TextBlock)Page.FindName("SugCount");
@@ -977,6 +979,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         internal void RefreshAuth()
         {
             string p = ProviderValue();
+            hint.Text = p == Prov.DeepSeek ? "DeepSeek chỉ đọc. Để sửa bản vẽ, bắt đầu tin nhắn bằng “Sửa CAD:”." : defaultInputHint;
             var sum = (TextBlock)Page.FindName("ApiKeySummary");
             var dot = (System.Windows.Shapes.Ellipse)Page.FindName("ApiKeyDot");
             var link = (TextBlock)Page.FindName("ApiKeyToggleLink");
