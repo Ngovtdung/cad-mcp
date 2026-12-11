@@ -430,7 +430,7 @@ Chụp màn hình bản vẽ và cho biết đang có gì
 Zoom toàn bộ bản vẽ rồi lưu file
 ";
         // màu lấy từ palette Properties của AutoCAD (xem ClaudePalette.xaml); viền xanh = màu nhấn #0696D7 của CAD
-        static readonly Brush Dim = BrushOf("#A9B1BE"), Red = BrushOf("#FF8A80"), Warn = BrushOf("#EBCB8B"), Bubble = BrushOf("#2E3440"), BubbleEdge = BrushOf("#0696D7");
+        static readonly Brush Dim = BrushOf("#A9B1BE"), Red = BrushOf("#FF8A80"), Warn = BrushOf("#EBCB8B"), Bubble = BrushOf("#2E3440"), BubbleEdge = BrushOf("#0696D7"), OkDot = BrushOf("#3DDC84"), InfoDot = BrushOf("#6CB6FF");
 
         public readonly FrameworkElement Page;
         readonly TextBox input;
@@ -617,12 +617,14 @@ Zoom toàn bộ bản vẽ rồi lưu file
                 if (syncingProvider || provider.SelectedIndex < 0) return;
                 string np = Prov.All[provider.SelectedIndex];
                 if (np == ProviderValue()) return;
+                ClearKeyBox();
                 Save("Provider", np);
                 ReloadProviderCombos();
                 RefreshProviderUi();
                 Commands.KillIdleAll();  // mọi bản vẽ: tiến trình ấm của provider cũ không dùng lại được
                 ResetSession();          // session id của provider này không dùng được ở provider kia. Giữ log + tệp chờ (D10)
                 SelectAuthLabel();
+                keyOpen = NeedsKeyEntry();
                 RefreshAuth();
                 Note("— Đã chuyển sang " + Prov.Short(np) + ": AI bắt đầu phiên mới, kèm trích tin cũ —", HorizontalAlignment.Left);
             });
@@ -631,14 +633,23 @@ Zoom toàn bộ bản vẽ rồi lưu file
                 string p = ProviderValue();
                 if (syncingAuth || p == null || authMode.SelectedIndex < 0) return;
                 Save(Prov.AuthModeName(p), Prov.AuthFromIndex(p, authMode.SelectedIndex));
+                keyOpen = NeedsKeyEntry();
                 AuthChanged();
             });
-            ((UIElement)Page.FindName("ApiKeySave")).MouseLeftButtonUp += (s, e) => Guard(() => SaveKey());
-            ((UIElement)Page.FindName("ApiKeyPaste")).MouseLeftButtonUp += (s, e) => Guard(() => PasteKey());
-            ((UIElement)Page.FindName("ApiKeyClear")).MouseLeftButtonUp += (s, e) => Guard(() => { Delete(Prov.BlobName(ProviderValue() ?? Prov.Claude)); AuthChanged(); });
+            ((UIElement)Page.FindName("ApiKeyHeader")).MouseLeftButtonUp += (s, e) => { e.Handled = true; Guard(() => SetKeyOpen(!keyOpen)); };
+            ((Button)Page.FindName("ApiKeySave")).Click += (s, e) => Guard(() => SaveKey());
+            ((Button)Page.FindName("ApiKeyPaste")).Click += (s, e) => Guard(() => PasteKey());
+            ((Button)Page.FindName("ApiKeyClear")).Click += (s, e) => Guard(() => { string pv = SelectedKeyProvider(); if (pv != null) { Delete(Prov.BlobName(pv == Prov.Gemini ? Prov.GeminiApi : pv)); ClearKeyBox(); keyOpen = NeedsKeyEntry(); AuthChanged(); } });
             var keyBox = (PasswordBox)Page.FindName("ApiKeyBox");
+            var keyHint = (TextBlock)Page.FindName("ApiKeyHint");
+            keyBox.PasswordChanged += (s, e) => Guard(() =>
+            {
+                using (var value = keyBox.SecurePassword)
+                    keyHint.Visibility = value.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            });
             keyBox.GotKeyboardFocus += (s, e) => Guard(() => Commands.SetKeepFocus(true));  // như ô chat / ô phím tắt: không có thì AutoCAD nuốt phím gõ vào ô
             keyBox.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; Guard(() => SaveKey()); } };
+            keyOpen = NeedsKeyEntry();
             RefreshAuth();
             hkCapture = HotkeyBox("HotkeyCapture");
             hkToggle = HotkeyBox("HotkeyToggle");
@@ -713,7 +724,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         const string AccountMode = Prov.AccountMode, ApiKeyMode = Prov.ApiKeyMode;  // mã lưu registry (F2c)
         internal static int LoginGen;  // tăng khi "claude auth login" xong
         readonly ComboBox authMode;
-        bool syncingAuth, syncingProvider;
+        bool syncingAuth, syncingProvider, keyOpen;
 
         // spec-multi-provider §3: registry "Provider" (claude|codex|gemini). Thiếu = claude; giá trị lạ / sai kiểu = null -> không spawn (fail-closed)
         static string ProviderValue()
@@ -732,6 +743,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         // N1: provider + chế độ thô + băm chuỗi blob của provider (KHÔNG giải mã) + lần đăng nhập -> đổi gì thì tiến trình ấm không còn khớp Key
         static string AuthStamp(string p) { return p + ":" + (Load(Prov.AuthModeName(p), "") ?? "") + ":" + Attach.Sha8(Load(Prov.BlobName(p), "")) + ":" + LoginGen; }
         static bool HasKeyBlob(string p) { return !string.IsNullOrEmpty(Load(Prov.BlobName(p), null)); }  // N2: không giải mã
+        static string ApiPython() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"cad-mcp\python\python.exe"); }
         static string OfficialClaude() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @".local\bin\claude.exe"); }
 
         // MỌI tiến trình claude (chat, auth status, auth login) tạo ở đây. Đọc chế độ đúng 1 lần, trả ra qua api. Lỗi -> ném, không spawn.
@@ -747,7 +759,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (mode == null) throw new Exception("Cài đặt Đăng nhập có giá trị lạ: chọn lại " + Prov.AuthLabels(provider)[0] + " trong Cài đặt.");
             api = mode == ApiKeyMode;
             string key = null;
-            if (api)
+            if (api && !Prov.Direct(provider))
             {
                 // N6: key chỉ đưa cho exe của bộ cài chính thức, không lấy từ PATH (ExeOverride: chỉ harness test). Google không có chế độ API key (AuthModeFor luôn account)
                 if (ExeOverride == null && !string.Equals(exe, provider == Prov.Claude ? OfficialClaude() : Prov.Exe(provider, Home), StringComparison.OrdinalIgnoreCase))
@@ -767,6 +779,18 @@ Zoom toàn bộ bản vẽ rồi lưu file
                 if (eb != null) throw new Exception(eb);
             }
             var psi = new ProcessStartInfo(exe, args) { UseShellExecute = false, WorkingDirectory = Prov.WorkDir(provider, Home) ?? Home };
+            if (Prov.Direct(provider))
+            {
+                if (!api || !string.Equals(exe, ApiPython(), StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("Sai cấu hình tiến trình API.");
+                psi.EnvironmentVariables.Clear();
+                foreach (string name in new[] { "SystemRoot", "SystemDrive", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "APPDATA" })
+                {
+                    string value = Environment.GetEnvironmentVariable(name);
+                    if (value != null) psi.EnvironmentVariables[name] = value;
+                }
+                return psi;
+            }
             Attach.AuthEnv(psi.EnvironmentVariables, provider == Prov.Claude ? key : null);
             if (provider == Prov.Gemini && realProfile) { Prov.RuntimeScrub(psi.EnvironmentVariables); Prov.AgyEnv(psi.EnvironmentVariables, null); }
             else if (provider != Prov.Claude) Prov.ProviderEnv(psi.EnvironmentVariables, provider, Home, key);
@@ -797,6 +821,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             SelectProviderLabel();
             RefreshProviderUi();
             SelectAuthLabel();
+            keyOpen = NeedsKeyEntry();
             RefreshAuth();
             ClearKeyBox();  // M5: key đang gõ dở không đi theo sang bản vẽ khác
             UpdateLabels();
@@ -883,65 +908,138 @@ Zoom toàn bộ bản vẽ rồi lưu file
         {
             string k;
             try { k = (Clipboard.GetText() ?? "").Trim(); }
-            catch (Exception) { ShowAuthStatus("Không đọc được clipboard (đang bị chương trình khác giữ). Thử lại.", true); return; }
-            if (k == "") { ShowAuthStatus("Clipboard không có chữ: sao chép API key rồi bấm Dán & lưu.", true); return; }
+            catch (Exception) { ShowAuthStatus("Không đọc được clipboard (đang bị chương trình khác giữ). Thử lại.", true, true); return; }
+            if (k == "") { ShowAuthStatus("Clipboard không có chữ: sao chép API key rồi bấm Dán & lưu.", true, true); return; }
             SaveKeyText(k);
         }
 
         // đường lưu duy nhất: Prov.KeyProblem -> Prov.Protect -> registry (mỗi provider một giá trị + entropy riêng)
+        string SelectedKeyProvider()
+        {
+            string selected = Prov.FromLabel(provider.SelectedItem as string);
+            return selected == ProviderValue() ? selected : null;
+        }
+
         void SaveKeyText(string k)
         {
-            string pv = ProviderValue();
-            if (pv == null) { ShowAuthStatus("Giá trị Nhà cung cấp lạ: chọn lại Claude, Codex hoặc Google.", true); return; }
-            string p = Prov.KeyProblem(pv, k);
-            if (p != null) { ShowAuthStatus(p, true); return; }
-            try { Save(Prov.BlobName(pv), Prov.Protect(pv, k)); }
-            catch (Exception ex) { ShowAuthStatus("Không lưu được key: " + Attach.Redact(ex.Message), true); return; }
+            string pv = SelectedKeyProvider();
+            if (pv == null) { ShowAuthStatus("Giá trị Nhà cung cấp lạ: chọn lại Claude, Codex hoặc Google.", true, true); return; }
+            string target = pv == Prov.Gemini ? Prov.GeminiApi : pv;
+            string p = Prov.KeyProblem(target, k);
+            if (p != null) { ShowAuthStatus(p, true, true); return; }
+            try
+            {
+                Save(Prov.BlobName(target), Prov.Protect(target, k));
+                Save(Prov.AuthModeName(target), ApiKeyMode);
+            }
+            catch (Exception ex) { ShowAuthStatus("Không lưu được key: " + Attach.Redact(ex.Message), true, true); return; }
+            if (target != pv) provider.SelectedIndex = Array.IndexOf(Prov.All, target);
+            SelectAuthLabel();
             ClearKeyBox();
+            keyOpen = false;
             AuthChanged();
         }
 
         void AuthChanged() { Commands.KillIdleAll(); RefreshAuth(); }  // mọi bản vẽ, không chỉ bản vẽ này
         internal void KillIdle() { if (turn == null) KillLive(); }
 
-        void ShowAuthStatus(string text, bool error)
+        bool NeedsKeyEntry()
+        {
+            string p = ProviderValue();
+            if (p == null) return false;
+            string m = AuthModeValue(p);
+            string target = p == Prov.Gemini ? Prov.GeminiApi : p;
+            return m == ApiKeyMode && !HasKeyBlob(target);
+        }
+
+        internal void SetKeyOpen(bool open)
+        {
+            keyOpen = open;
+            if (!open) ClearKeyBox();
+            RefreshAuth();
+        }
+
+        void ShowAuthStatus(string text, bool error, bool openDrawer = false)
         {
             var st = (TextBlock)Page.FindName("AuthStatus");
             st.Text = text;
             st.Foreground = error ? Red : Dim;
+            if (openDrawer && ProviderValue() != null)
+            {
+                keyOpen = true;
+                ((UIElement)Page.FindName("ApiKeyVal")).Visibility = Visibility.Visible;
+                ((UIElement)Page.FindName("ApiKeyTriRight")).Visibility = Visibility.Collapsed;
+                ((UIElement)Page.FindName("ApiKeyTriDown")).Visibility = Visibility.Visible;
+                ((TextBlock)Page.FindName("ApiKeyToggleLink")).Text = "Ẩn";
+            }
         }
 
         internal void RefreshAuth()
         {
             string p = ProviderValue();
+            var sum = (TextBlock)Page.FindName("ApiKeySummary");
+            var dot = (System.Windows.Shapes.Ellipse)Page.FindName("ApiKeyDot");
+            var link = (TextBlock)Page.FindName("ApiKeyToggleLink");
             if (p == null)
             {
-                ((UIElement)Page.FindName("ApiKeyLabel")).Visibility = Visibility.Collapsed;
+                keyOpen = false;
                 ((UIElement)Page.FindName("ApiKeyVal")).Visibility = Visibility.Collapsed;
+                ((UIElement)Page.FindName("ApiKeyTriRight")).Visibility = Visibility.Visible;
+                ((UIElement)Page.FindName("ApiKeyTriDown")).Visibility = Visibility.Collapsed;
+                ((TextBlock)Page.FindName("KeyCaption")).Text = "API key";
+                sum.Text = "Lỗi cài đặt";
+                sum.Foreground = Red;
+                dot.Fill = Red;
+                link.Text = "";
                 ClearKeyBox();
                 ShowAuthStatus("Giá trị Nhà cung cấp lạ: chọn lại Claude, Codex hoặc Google.", true);
                 return;
             }
             string m = AuthModeValue(p);
-            var vis = m == ApiKeyMode ? Visibility.Visible : Visibility.Collapsed;
-            ((UIElement)Page.FindName("ApiKeyLabel")).Visibility = vis;
-            ((UIElement)Page.FindName("ApiKeyVal")).Visibility = vis;
-            if (m != ApiKeyMode) ClearKeyBox();  // M5: ô bị ẩn thì không giữ chữ trong đó
-            string[] lbl = Prov.AuthLabels(p);
-            string nm = Prov.Short(p);
-            if (ExeOverride == null && !Prov.Installed(p, Home))
-            { ShowAuthStatus("Chưa cài " + nm + " CLI: chạy lại Setup và chọn mục cài " + nm + ".", true); return; }
-            if (p == Prov.Claude)
-                ShowAuthStatus(m == null ? "Giá trị Đăng nhập lạ: chọn lại Tài khoản Claude hoặc API key."
-                    : m == AccountMode ? "Dùng tài khoản Claude đã đăng nhập (gõ /login để đăng nhập hoặc đổi tài khoản). Bỏ qua ANTHROPIC_API_KEY của Windows."
-                    : HasKeyBlob(p) ? "Đã lưu key (mã hoá theo tài khoản Windows). Lỗi giải mã sẽ báo khi gửi."
-                    : "Chưa có key: dán key rồi bấm Lưu. Không dùng ANTHROPIC_API_KEY của Windows.", m == null);
+            string target = p == Prov.Gemini ? Prov.GeminiApi : p;
+            bool saved = HasKeyBlob(target);
+            ((UIElement)Page.FindName("ApiKeyVal")).Visibility = keyOpen ? Visibility.Visible : Visibility.Collapsed;
+            ((UIElement)Page.FindName("ApiKeyTriRight")).Visibility = keyOpen ? Visibility.Collapsed : Visibility.Visible;
+            ((UIElement)Page.FindName("ApiKeyTriDown")).Visibility = keyOpen ? Visibility.Visible : Visibility.Collapsed;
+            ((Button)Page.FindName("ApiKeyClear")).Visibility = saved ? Visibility.Visible : Visibility.Collapsed;
+            ((TextBlock)Page.FindName("KeyCaption")).Text = "API key " + Prov.Short(target);
+            ((TextBlock)Page.FindName("ApiKeyHint")).Text = saved ? "Nhập key mới để thay thế" : "Nhập hoặc dán key tại đây";
+            link.Text = keyOpen ? "Ẩn" : (saved ? "Đổi" : "Nhập");
+            if (m == null)
+            {
+                sum.Text = "Chọn lại đăng nhập";
+                sum.Foreground = Red;
+                dot.Fill = Red;
+                ShowAuthStatus("Chọn lại cách đăng nhập.", true);
+            }
+            else if (ExeOverride == null && !Prov.Installed(p, Home) && p != Prov.Gemini)
+            {
+                sum.Text = saved ? "Đã lưu (thiếu CLI)" : "Thiếu CLI";
+                sum.Foreground = Red;
+                dot.Fill = Red;
+                ShowAuthStatus("Chưa cài " + Prov.Short(p) + " CLI. Chạy lại Setup để kết nối.", true);
+            }
+            else if (p == Prov.Gemini)
+            {
+                sum.Text = "Tài khoản Google";
+                sum.Foreground = Dim;
+                dot.Fill = InfoDot;
+                ShowAuthStatus("Lưu key để chuyển sang Gemini API.", false);
+            }
+            else if (m == AccountMode)
+            {
+                sum.Text = saved ? "Tài khoản (có key)" : "Dùng tài khoản";
+                sum.Foreground = Dim;
+                dot.Fill = InfoDot;
+                ShowAuthStatus("Đang dùng tài khoản. Lưu key để chuyển sang API.", false);
+            }
             else
-                ShowAuthStatus(m == null ? "Giá trị Đăng nhập lạ: chọn lại " + lbl[0] + "."
-                    : p == Prov.Gemini ? "Dùng đăng nhập Antigravity của tài khoản Windows này (CHUNG với Antigravity IDE/CLI; gõ /login). Google có thể khoá tài khoản khi dùng Antigravity qua phần mềm khác (điều khoản Antigravity §6). Mã do AI chạy (run_python) có thể đọc token Antigravity dùng chung với IDE."
-                    : m == AccountMode ? "Dùng tài khoản ChatGPT đăng nhập riêng cho palette (gõ /login). Bỏ qua OPENAI_API_KEY / CODEX_API_KEY của Windows."
-                    : HasKeyBlob(p) ? "Đã lưu key (mã hoá theo tài khoản Windows). Lỗi giải mã sẽ báo khi gửi."
-                    : "Chưa có key: dán key rồi bấm Lưu. Không dùng key trong biến môi trường của Windows.", m == null);
+            {
+                sum.Text = saved ? "Đã lưu key" : "Chưa lưu key";
+                sum.Foreground = saved ? (Brush)Page.FindResource("Text") : Warn;
+                dot.Fill = saved ? OkDot : Warn;
+                ShowAuthStatus(saved ? "Đã lưu key cho " + Prov.Short(target) + "." : "Chưa lưu API key.", false);
+            }
         }
 
         void UpdateLabels()
@@ -1571,7 +1669,8 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (sent.Count > 0) body.Children.Add(ChipPanel(sent, false));
             if (prompt != "") body.Children.Add(MsgActions(prompt, restored));
             return new Border { Background = Bubble, BorderBrush = BubbleEdge, BorderThickness = new Thickness(2, 0, 0, 0),
-                Padding = new Thickness(8, 4, 6, prompt != "" ? 2 : 4), Margin = new Thickness(0, 10, 0, 2), Child = body };
+                CornerRadius = new CornerRadius(2),
+                Padding = new Thickness(9, 5, 7, prompt != "" ? 3 : 5), Margin = new Thickness(0, 10, 0, 2), Child = body };
         }
 
         // Hàng nút dưới tin nhắn user (UI-3): Gửi lại / Sửa rồi gửi lại / Sao chép (tin khôi phục: chỉ Sửa + Sao chép). Chữ lấy từ chính bong bóng (tin cũ khôi phục: chữ đã Redact trong tệp lịch sử).
@@ -1738,7 +1837,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             Append(UserBubble(prompt, sent));
             HistOpenForSend();   // I1.1: mở tay ghi TRƯỚC StartTurn; chỉ đọc thì bỏ sid nạp từ đĩa (NewTurn đọc sid ngay sau đây)
             HistRekey(dn);       // I2: Save As / chưa lưu -> đã lưu
-            bool wantRecap = recapPending;
+            bool wantRecap = recapPending || Prov.Direct(ProviderValue());
             string recap = wantRecap ? HistRecap(false) : null;   // C2: dựng TRƯỚC khi ghi u của câu đang gửi (câu hiện tại không bao giờ thành "tin cũ")
             HistAdd(new HRec { T = "u", Text = prompt, Att = sent.Select(a => new HAtt { N = a.Name, K = a.Kind, B = a.Bytes }).ToList() });
             HistRoCheck();
@@ -1789,6 +1888,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (logoutBusy != 0) { Note("Đang đăng xuất Google, đợi xong rồi gõ /login.", HorizontalAlignment.Left); return; }
             string lp = ProviderValue();
             if (lp == null) { Note("Giá trị Nhà cung cấp lạ: chọn lại trong Cài đặt.", HorizontalAlignment.Left); return; }
+            if (Prov.Direct(lp)) { Note("Nhập key trong Cài đặt → API key.", HorizontalAlignment.Left); return; }
             if (lp != Prov.Claude) { LoginAi(lp, code); return; }
             string exe = Exe;
             if (exe == null) { Note(NoClaude, HorizontalAlignment.Left); return; }
@@ -2358,6 +2458,23 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (prov == null) throw new Exception("Giá trị Nhà cung cấp lạ: chọn lại Claude, Codex hoặc Google trong Cài đặt.");
             SkillState S = ScanForTurn();
             t.Perf.SkillN = S.Ok.Count; t.Perf.SkillBad = S.Bad.Count; t.Perf.SkillCh = S.Text.Length; t.Perf.SkillMs = S.Ms;  // K7: số đếm; load_err đếm ở LogTurn
+            if (prov != t.Provider || prov != Prov.FromLabel(provider.SelectedItem as string)) throw new Exception("Nhà cung cấp đã thay đổi. Hãy chọn lại trước khi gửi.");
+            if (Prov.Direct(prov))
+            {
+                if (t.Sent.Any(a => a.Kind == "pdf" || (a.Kind == "image" && prov == Prov.DeepSeek)))
+                    throw new Exception("Model này nhận văn bản" + (prov == Prov.DeepSeek ? "." : " và ảnh. Hãy chuyển PDF thành văn bản hoặc ảnh."));
+                if (AuthModeValue(prov) != ApiKeyMode || !HasKeyBlob(prov))
+                    throw new Exception("Hãy lưu API key " + Prov.Short(prov) + " trong Cài đặt.");
+                string py = ApiPython();
+                if (!File.Exists(py)) throw new Exception("Thiếu Python nhúng của bộ cài ClaudeCAD.");
+                string chosen = model.SelectedItem as string;
+                string[] models = Prov.ModelItems(prov, Default);
+                string selected = Array.IndexOf(models, chosen) > 0 ? chosen : models[1];
+                KillLive();
+                var bridge = Spawn(prov, py, "-I -B -c \"import sys,json;exec(json.loads(sys.stdin.buffer.readline()))\"", "", t, S.Text, S.Env, null, selected, null);
+                Write(bridge, t);
+                return;
+            }
             if (prov != Prov.Claude) { StartTurnAi(t, forceNew, prov, S); return; }
             string exe = Exe, cfg = Path.Combine(Home, "mcp.json");
             if (exe == null) throw new Exception(NoClaude);
@@ -2458,7 +2575,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (prov == Prov.Gemini && logoutBusy != 0) throw new IOException("Đang đăng xuất Google, đợi xong rồi gửi.");   // 3.3.1 A3: /logout đang xoá keyring + kiểm trạng thái; kiểm TRƯỚC NewPsi
             bool api;
             var psi = NewPsi(prov, exe, args, out api);  // ném lỗi TRƯỚC khi tạo Live/Job: chế độ lạ / key hỏng / cổng H1-H2 / agy.exe sai bản -> không spawn
-            if (prov != Prov.Claude)
+            if (prov != Prov.Claude && !Prov.Direct(prov))
             {
                 // home riêng sẵn sàng (khoá ACL, work rỗng, cấu hình đúng byte, danh sách trắng <GDir> của agy) TRƯỚC khi chạy; không bao giờ ghi key
                 try { Prov.PrepareHome(Home, prov, Attach.FindPython(Home), api ? ApiKeyMode : AccountMode, skillText, prov == Prov.Gemini ? ReadSessionId() : null); }
@@ -2484,7 +2601,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
 #endif
             Attach.NoStdinBom();  // R-A1: console 65001 có BOM -> Process.Start chèn BOM vào đầu stdin
             var L = new Live { Key = key, Api = api, Job = ProcJob.TryCreate(), SkillText = skillText ?? "", SkillEnv = skillEnv ?? "", Model = mArg, Effort = eArg,
-                Provider = prov, State = prov == Prov.Claude ? null : new ProvState(prov), Warmable = prov != Prov.Codex, Temps = temps };
+                Provider = prov, State = prov == Prov.Claude || Prov.Direct(prov) ? null : new ProvState(prov), Warmable = prov != Prov.Codex && !Prov.Direct(prov), Temps = temps };
             t.Sw.Start();  // một đồng hồ cho cả lượt, bắt đầu ngay trước Process.Start (§4.2)
             Process p;
             try { p = Process.Start(psi); }
@@ -2493,10 +2610,16 @@ Zoom toàn bộ bản vẽ rồi lưu file
             t.Perf.SpawnMs = t.Sw.ElapsedMilliseconds;
             L.P = p;
             if (L.Job != null && !L.Job.Assign(p)) { L.Job.Kill(); L.Job = null; }  // không vào được Job = không bảo đảm chết theo AutoCAD -> không giữ ấm
+            if (Prov.Direct(prov) && L.Job == null)
+            {
+                L.Kill();
+                p.Dispose();
+                throw new IOException("Không thể cách ly tiến trình API trong Windows Job.");
+            }
             L.Cur = t;
             p.ErrorDataReceived += (s, e) =>
             {
-                if (e.Data == null) return;
+                if (e.Data == null || Prov.Direct(prov)) return;
                 lock (L.Err) { L.Err.AppendLine(e.Data); if (L.Err.Length > 4096) L.Err.Remove(0, L.Err.Length - 4096); }
             };
             p.BeginErrorReadLine();
@@ -2521,7 +2644,21 @@ Zoom toàn bộ bản vẽ rồi lưu file
                         if (L.Dead) throw new IOException(Prov.Short(L.Provider) + " đã dừng.");
                         var sentFull = new List<string>();
                         string lineText;
-                        if (L.Provider == Prov.Claude) lineText = Attach.BuildUserLine(t.Full, t.Sent, dedup, sentFull);
+                        if (Prov.Direct(L.Provider))
+                        {
+                            string secret = Prov.Unprotect(L.Provider, Load(Prov.BlobName(L.Provider), null));
+                            if (Prov.KeyProblem(L.Provider, secret) != null) throw new IOException("Key đã lưu không hợp lệ. Hãy nhập lại.");
+                            using (var stream = typeof(ClaudeUi).Assembly.GetManifestResourceStream("ApiChat.py"))
+                            using (var reader = new StreamReader(stream, Encoding.UTF8))
+                            {
+                                string config = "{\"provider\":" + Attach.Json(L.Provider) + ",\"model\":" + Attach.Json(L.Model)
+                                    + ",\"server\":" + Attach.Json(Path.Combine(Home, "server.py")) + ",\"key\":" + Attach.Json(secret)
+                                    + ",\"system\":" + Attach.Json(Prov.SystemPromptFor(L.Provider, L.SkillText).Replace("mcp__autocad__", "")) + "}";
+                                WriteBytes(L, Encoding.UTF8.GetBytes(Attach.Json(reader.ReadToEnd()) + "\n" + config + "\n"));
+                            }
+                            lineText = Attach.BuildUserLine(t.Full, t.Sent);
+                        }
+                        else if (L.Provider == Prov.Claude) lineText = Attach.BuildUserLine(t.Full, t.Sent, dedup, sentFull);
                         else if (L.Provider == Prov.Codex) lineText = Prov.BuildInput(Prov.Codex, t.Full, t.Sent, dedup, sentFull, 0, null, CopyPdfs(t));
                         else
                         {

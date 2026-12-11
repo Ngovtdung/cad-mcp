@@ -1,6 +1,6 @@
 # ClaudeCAD
 
-ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong AutoCAD để trò chuyện với Claude AI, Codex hoặc Google (Antigravity). Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc và sửa bản vẽ đang mở.
+ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.4) là một palette trong AutoCAD để trò chuyện với Claude AI, Codex hoặc Google (Antigravity). Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc và sửa bản vẽ đang mở.
 
 ## Có gì mới ở 3.3.3
 
@@ -51,7 +51,7 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong Au
 
 ## Cài đặt
 
-1. Chạy `cad-mcp-setup-3.3.3.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
+1. Chạy `cad-mcp-setup-3.3.4.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
 2. Đóng AutoCAD trước khi cài. Nếu Setup báo AutoCAD đang chạy, đóng AutoCAD rồi bấm **Retry**.
 3. Đánh dấu ô "Tôi hiểu rủi ro trên và chỉ dùng palette với bản vẽ, tệp tin cậy" để bấm **Tiếp**.
 4. Cài cho người dùng hiện tại, không cần quyền quản trị. Nếu Setup không tự cài được Claude Code, làm theo hướng dẫn chính thức của Anthropic.
@@ -105,3 +105,11 @@ Xem `installer\docs\HDSD.html`.
 ## Giấy phép
 
 Phần mềm được phát hành theo giấy phép MIT. Copyright (c) 2026 Gaus. Xem tệp `LICENSE`.
+
+## Gemini API, DeepSeek và OpenRouter trong AutoCAD
+
+Mở lệnh `CLAUDE` → **Cài đặt → Nhà cung cấp**, chọn hãng, nhập key vào ô **API key** rồi bấm **Lưu**. Chọn **Model** hoặc giữ mặc định. Nút **×** xóa key của hãng đang chọn. Ô key luôn hiện cho mọi lựa chọn. **Dán & lưu** dùng key trong clipboard. Claude và Codex chuyển sang chế độ API sau khi lưu. Lưu key ở mục **Google (Antigravity)** sẽ chuyển sang **Gemini API (Google)**. Để dùng lại tài khoản Google, chọn lại Antigravity.
+
+Ba kết nối API dùng HTTPS tới địa chỉ cố định của hãng. Key được mã hóa theo tài khoản Windows bằng DPAPI, lưu riêng theo hãng và chuyển qua pipe riêng đến tiến trình gọi HTTPS. Máy chủ công cụ CAD chỉ nhận các thiết lập cho bản vẽ. Phần báo lỗi HTTP chỉ hiển thị mã trạng thái. Key lưu bằng DPAPI vẫn có thể được giải mã bởi chương trình chạy dưới cùng tài khoản Windows.
+
+Ba hãng hỗ trợ văn bản và các công cụ CAD có kiểu tham số xác định (ví dụ đọc đối tượng, vẽ đường tròn, di chuyển). Gemini API và OpenRouter nhận thêm ảnh khi model hỗ trợ. PDF chưa được hỗ trợ qua ba kết nối này. Nội dung câu hỏi, tệp được đính kèm và kết quả công cụ được gửi đến hãng đã chọn. OpenRouter có thể chuyển tiếp đến nhà cung cấp của model.

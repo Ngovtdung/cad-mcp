@@ -24,9 +24,11 @@ namespace ClaudeCad
     {
         public const string Claude = "claude", Codex = "codex", Gemini = "gemini";
         public const string AccountMode = "account", ApiKeyMode = "apikey";  // mã lưu registry (như 3.1.0)
-        public static readonly string[] All = { Claude, Codex, Gemini };
-        static readonly string[] Labels = { "Claude (Anthropic)", "Codex (OpenAI)", "Google (Antigravity)" };
-        static readonly string[] Shorts = { "Claude", "Codex", "Google" };
+        public const string GeminiApi = "gemini-api", DeepSeek = "deepseek", OpenRouter = "openrouter";
+        public static bool Direct(string p) { return p == GeminiApi || p == DeepSeek || p == OpenRouter; }
+        public static readonly string[] All = { Claude, Codex, Gemini, GeminiApi, DeepSeek, OpenRouter };
+        static readonly string[] Labels = { "Claude (Anthropic)", "Codex (OpenAI)", "Google (Antigravity)", "Gemini API (Google)", "DeepSeek", "OpenRouter" };
+        static readonly string[] Shorts = { "Claude", "Codex", "Google", "Gemini API", "DeepSeek", "OpenRouter" };
 
         // registry "Provider": thiếu = claude (nâng cấp từ 3.1.x); sai kiểu / lạ = null -> không spawn (fail-closed)
         public static string Parse(object raw)
@@ -43,20 +45,22 @@ namespace ClaudeCad
         // ---------- đăng nhập: tên giá trị registry, nhãn, chế độ mặc định theo provider ----------
 
         public static string AuthModeName(string p) { return p == Claude ? "AuthMode" : "AuthMode." + p; }
-        public static string BlobName(string p) { return p == Codex ? "CodexKeyDpapi" : p == Gemini ? "GeminiKeyDpapi" : "ApiKeyDpapi"; }
+        public static string BlobName(string p) { return Direct(p) ? "KeyDpapi." + p : p == Codex ? "CodexKeyDpapi" : p == Gemini ? "GeminiKeyDpapi" : "ApiKeyDpapi"; }
         // raw = giá trị thô registry. Không có giá trị: account. Sai kiểu / lạ = null (fail-closed). Google (Antigravity) CHỈ có chế độ tài khoản: mọi giá trị cũ (apikey...) = account (MigrateGoogle dọn registry)
         public static string AuthModeFor(string p, object raw)
         {
             if (Array.IndexOf(All, p) < 0) return null;
+            if (Direct(p)) return raw == null || ApiKeyMode.Equals(raw) ? ApiKeyMode : null;
             if (p == Gemini) return AccountMode;
             if (raw == null) return AccountMode;
             string v = raw as string;
             return v == AccountMode || v == ApiKeyMode ? v : null;
         }
         // thứ tự mục của combo Đăng nhập; Google chỉ có tài khoản
-        public static string[] AuthModes(string p) { return p == Gemini ? new[] { AccountMode } : new[] { AccountMode, ApiKeyMode }; }
+        public static string[] AuthModes(string p) { return Direct(p) ? new[] { ApiKeyMode } : p == Gemini ? new[] { AccountMode } : new[] { AccountMode, ApiKeyMode }; }
         public static string[] AuthLabels(string p)
         {
+            if (Direct(p)) return new[] { "API key " + Short(p) };
             if (p == Codex) return new[] { "Tài khoản ChatGPT", "API key OpenAI" };
             if (p == Gemini) return new[] { "Tài khoản Google (Google AI Pro/Ultra)" };
             return new[] { "Tài khoản Claude", "API key" };
@@ -69,6 +73,14 @@ namespace ClaudeCad
         // Câu lỗi KHÔNG bao giờ chứa key. Bất biến: mọi key nhận ở đây đều bị Attach.Redact che hết (tests\AttachTests.cs thử 200 key ngẫu nhiên / provider)
         public static string KeyProblem(string p, string k)
         {
+            if (Direct(p))
+            {
+                string pattern = p == GeminiApi ? @"\A(AIza[A-Za-z0-9_-]{35}|AQ\.[A-Za-z0-9_.-]{16,})\z"
+                    : p == DeepSeek ? @"\Ask-(?!(?:or-|ant-|proj-|svcacct-))[A-Za-z0-9_-]{20,}\z" : @"\Ask-or-v1-[A-Za-z0-9_-]{20,}\z";
+                if (p == DeepSeek && k != null && k.StartsWith("sk-or-", StringComparison.Ordinal)) return "Key này thuộc OpenRouter. Hãy chọn OpenRouter trong Nhà cung cấp.";
+                return k != null && k.Length <= 1024 && Regex.IsMatch(k, pattern) ? null : "Key không đúng định dạng " + Short(p) + ".";
+            }
+            if (p == Codex && k != null && k.StartsWith("sk-or-", StringComparison.Ordinal)) return "Hãy chọn OpenRouter cho key này.";
             if (p == Claude) return Attach.ApiKeyProblem(k);
             if (p == Gemini) return "Google (Antigravity) không dùng API key.";
             if (p != Codex) return "Nhà cung cấp lạ.";
@@ -93,7 +105,7 @@ namespace ClaudeCad
         // Entropy DPAPI riêng mỗi provider: chặn tráo blob giữa provider (blob Codex không giải được ở ô Gemini...)
         static byte[] Entropy(string p)
         {
-            return Encoding.ASCII.GetBytes(p == Codex ? "ClaudeCad.CodexKey.v1" : p == Gemini ? "ClaudeCad.GeminiKey.v1" : "ClaudeCad.ApiKey.v1");
+            return Encoding.ASCII.GetBytes(Direct(p) ? "ClaudeCad.Key.v1." + p : p == Codex ? "ClaudeCad.CodexKey.v1" : p == Gemini ? "ClaudeCad.GeminiKey.v1" : "ClaudeCad.ApiKey.v1");
         }
         public static string Protect(string p, string key) { return Convert.ToBase64String(Attach.Dpapi(Encoding.UTF8.GetBytes(key), true, Entropy(p))); }
         public static string Unprotect(string p, string b64)  // null: rỗng / hỏng / không giải được (khác user, khác máy, khác provider)
@@ -672,12 +684,16 @@ namespace ClaudeCad
 
         public static string[] ModelItems(string p, string dflt)
         {
+            if (p == GeminiApi) return new[] { dflt, "gemini-4-hydrogen" };
+            if (p == DeepSeek) return new[] { dflt, "deepseek-flash", "deepseek-v4-pro" };
+            if (p == OpenRouter) return new[] { dflt, "openrouter/auto", "deepseek/deepseek-v4-pro" };
             var l = new List<string> { dflt };
             l.AddRange(p == Codex ? CodexModels : p == Gemini ? GeminiModels : new[] { "sonnet", "opus", "haiku", "fable" });
             return l.ToArray();
         }
         public static string[] EffortItems(string p, string dflt)
         {
+            if (Direct(p)) return new[] { dflt };
             if (p == Gemini) return new[] { dflt, "low", "medium", "high", "xhigh" };  // D11: configId thought_level
             if (p == Codex) return new[] { dflt, "low", "medium", "high", "xhigh", "max" };  // bỏ ultra (spec §2.4)
             return new[] { dflt, "low", "medium", "high", "xhigh", "max" };

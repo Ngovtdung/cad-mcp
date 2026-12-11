@@ -62,13 +62,30 @@ static partial class AttachTests
         Eq("blob: codex", Prov.BlobName("codex"), "CodexKeyDpapi");
         Eq("blob: gemini", Prov.BlobName("gemini"), "GeminiKeyDpapi");
         foreach (string pv in Prov.All)
-            foreach (string m in pv == "gemini" ? new[] { "account" } : new[] { "account", "apikey" })
+            foreach (string m in Prov.Direct(pv) ? new[] { "apikey" } : pv == "gemini" ? new[] { "account" } : new[] { "account", "apikey" })
                 Eq("authmode: chỉ số khứ hồi " + pv + "/" + m, Prov.AuthFromIndex(pv, Prov.AuthIndex(pv, m)), m);
         Eq("authlabels: claude giữ nhãn 3.1.1", string.Join("|", Prov.AuthLabels("claude")), "Tài khoản Claude|API key");
         Eq("authlabels: gemini chỉ còn tài khoản", string.Join("|", Prov.AuthLabels("gemini")), "Tài khoản Google (Google AI Pro/Ultra)");
         Eq("authmodes: gemini chỉ account", string.Join("|", Prov.AuthModes("gemini")), "account");
-        Eq("authlabels: nhãn provider", string.Join("|", Prov.LabelList()), "Claude (Anthropic)|Codex (OpenAI)|Google (Antigravity)"); Eq("prov: tên ngắn Google", Prov.Short("gemini"), "Google");
+        Eq("authlabels: nhãn provider", string.Join("|", Prov.LabelList()), "Claude (Anthropic)|Codex (OpenAI)|Google (Antigravity)|Gemini API (Google)|DeepSeek|OpenRouter"); Eq("prov: tên ngắn Google", Prov.Short("gemini"), "Google");
 
+        // Provider secrets must survive their own DPAPI round-trip only.
+        foreach (string pv in new[] { Prov.GeminiApi, Prov.DeepSeek, Prov.OpenRouter })
+        {
+            string key = pv == Prov.GeminiApi ? "AQ." + new string('A', 60) : (pv == Prov.DeepSeek ? "sk-" + new string('a', 32) : "sk-or-v1-" + new string('a', 64));
+            Eq("direct key accepted " + pv, Prov.KeyProblem(pv, key), null);
+            Check("direct key masked " + pv, !Attach.Redact("test " + key).Contains(key), null);
+            Eq("direct default " + pv, Prov.AuthModeFor(pv, null), "apikey");
+            string protectedKey = Prov.Protect(pv, key);
+            Eq("direct DPAPI " + pv, Prov.Unprotect(pv, protectedKey), key);
+            foreach (string other in Prov.All)
+                if (pv != other) Check("direct key isolated " + pv + "/" + other,
+                    Prov.BlobName(pv) != Prov.BlobName(other) && Prov.Unprotect(other, protectedKey) == null, null);
+        }
+        string mixed = "sk-" + new string((char)90, 37) + "_9";
+        Eq("DeepSeek mixed token", Prov.KeyProblem(Prov.DeepSeek, mixed), null);
+        Check("DeepSeek redaction", !Attach.Redact(mixed).Contains(mixed), null);
+        Check("DeepSeek rejects OpenRouter", Prov.KeyProblem(Prov.DeepSeek, "sk-or-v1-" + mixed) != null, null);
         // ---- KeyProblem ----
         var rnd = new Random(20261120);
         string ck = RandKey(rnd, "sk-", 60), gk = RandKey(rnd, "AIza", 39);

@@ -24,7 +24,7 @@ th{background:#f0f0f0}
 <div class="warn"><strong>Chỉ dùng với bản vẽ và tệp tin cậy.</strong> Đọc kỹ mục 7 trước khi dùng palette.</div>
 
 <h2 id="muc-1">1. Giới thiệu và yêu cầu</h2>
-<p><strong>Claude AI cho AutoCAD</strong> (phiên bản 3.3.3) là một bảng (palette) trong AutoCAD. Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, bộ não bạn chọn đọc bản vẽ và thực hiện, ví dụ: liệt kê các layer, đổi màu đối tượng, viết một đoạn lệnh, đọc dữ liệu từ bảng Excel đính kèm.</p>
+<p><strong>Claude AI cho AutoCAD</strong> (phiên bản 3.3.4) là một bảng (palette) trong AutoCAD. Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, bộ não bạn chọn đọc bản vẽ và thực hiện, ví dụ: liệt kê các layer, đổi màu đối tượng, viết một đoạn lệnh, đọc dữ liệu từ bảng Excel đính kèm.</p>
 <p>Palette có ba bộ não để chọn: <strong>Claude</strong>, <strong>Codex</strong> và <strong>Google (Antigravity)</strong>. Xem mục 11.</p>
 <p>Yêu cầu:</p>
 <ul>
@@ -36,6 +36,8 @@ th{background:#f0f0f0}
 <p>Gói cài đặt đã kèm Python, bạn không cần cài Python riêng.</p>
 
 <div class="note">
+<p><strong>Bản 3.3.4 cho AutoCAD 2018–2027 (Windows 64-bit)</strong></p>
+<p>Gõ <code>CLAUDE</code>, mở Cài đặt, chọn nhà cung cấp rồi bấm <strong>Dán &amp; lưu</strong>. Mỗi hãng lưu key riêng theo tài khoản Windows. Với Google Antigravity, lưu key sẽ chuyển sang Gemini API. DeepSeek, Gemini API và OpenRouter dùng Python nhúng của bộ cài.</p>
 <p><strong>Có gì mới ở 3.3.3</strong></p>
 <ul>
 <li>Sửa lỗi: hội thoại trong bản vẽ mới chưa lưu (Drawing1) bị mất nếu bạn lưu bản vẽ rồi đóng bản vẽ (hoặc thoát AutoCAD) mà không gửi thêm tin nhắn nào. Nay hội thoại được ghi vào lịch sử ngay khi bản vẽ được lưu (xem mục 5).</li>
@@ -72,8 +74,8 @@ th{background:#f0f0f0}
 <h2 id="muc-2">2. Cài đặt</h2>
 
 <h3>Bước 1. Kiểm tra tệp cài đặt (tùy chọn nhưng nên làm)</h3>
-<p>Bên cạnh <code>cad-mcp-setup-3.3.3.exe</code> có tệp <code>.sha256</code> ghi mã kiểm. Mở PowerShell trong thư mục chứa tệp và chạy:</p>
-<p><code>Get-FileHash .\cad-mcp-setup-3.3.3.exe -Algorithm SHA256</code></p>
+<p>Bên cạnh <code>cad-mcp-setup-3.3.4.exe</code> có tệp <code>.sha256</code> ghi mã kiểm. Mở PowerShell trong thư mục chứa tệp và chạy:</p>
+<p><code>Get-FileHash .\cad-mcp-setup-3.3.4.exe -Algorithm SHA256</code></p>
 <p>So sánh chuỗi mã hiển thị với nội dung tệp <code>.sha256</code>. Hai chuỗi phải giống hệt nhau. Nếu không giống, đừng cài và tải lại gói.</p>
 
 <h3>Bước 2. Vượt cảnh báo SmartScreen</h3>
@@ -428,7 +430,7 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (bộ não �
 
 <h2 id="muc-10">10. Quản trị viên: cài đặt hàng loạt</h2>
 <p>Lệnh cài im lặng, chạy không hiện hộp thoại:</p>
-<p><code>cad-mcp-setup-3.3.3.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ACCEPTRISK=yes</code></p>
+<p><code>cad-mcp-setup-3.3.4.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ACCEPTRISK=yes</code></p>
 <ul>
 <li><code>/ACCEPTRISK=yes</code> là bắt buộc: khi thiếu, Setup dừng. Thêm vào lệnh nghĩa là người dùng đã đọc mục 7.</li>
 <li>Để Setup cài Claude Code, thêm <code>/MERGETASKS="claudecli"</code>. Không có tham số này thì Setup không tải Claude Code.</li>

@@ -60,19 +60,21 @@
       </Setter>
     </Style>
 
-    <!-- lưới thuộc tính: ô nhãn | ô giá trị, cao 19px, kẻ #2E3440 -->
+    <!-- lưới thuộc tính: ô nhãn | ô giá trị, tối thiểu 21px, kẻ #2E3440 -->
     <Style x:Key='Key' TargetType='Border'>
+      <Setter Property='Background' Value='#3B4453'/>
       <Setter Property='BorderBrush' Value='{StaticResource Head}'/>
       <Setter Property='BorderThickness' Value='1,0,0,1'/>
-      <Setter Property='Padding' Value='5,1,4,1'/>
-      <Setter Property='Height' Value='19'/>
+      <Setter Property='Padding' Value='6,2,5,2'/>
+      <Setter Property='MinHeight' Value='21'/>
       <Setter Property='TextElement.Foreground' Value='{StaticResource Label}'/>
     </Style>
     <Style x:Key='Val' TargetType='Border'>
+      <Setter Property='Background' Value='#3B4453'/>
       <Setter Property='BorderBrush' Value='{StaticResource Head}'/>
       <Setter Property='BorderThickness' Value='1,0,1,1'/>
-      <Setter Property='Padding' Value='3,1,2,1'/>
-      <Setter Property='Height' Value='19'/>
+      <Setter Property='Padding' Value='5,2,4,2'/>
+      <Setter Property='MinHeight' Value='21'/>
     </Style>
     <!-- ô bấm phím tắt: trông như chữ trong ô giá trị, có focus thì nền Hover -->
     <Style x:Key='HotkeyBox' TargetType='TextBox'>
@@ -84,22 +86,31 @@
       <Setter Property='Background' Value='Transparent'/>
       <Setter Property='BorderThickness' Value='0'/>
       <Setter Property='Padding' Value='0'/>
+      <Setter Property='VerticalContentAlignment' Value='Center'/>
       <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
       <Setter Property='ToolTip' Value='Bấm vào rồi bấm tổ hợp phím (vd Ctrl+Shift+X). Delete hoặc × để tắt, Esc để thôi.'/>
       <Style.Triggers>
         <Trigger Property='IsKeyboardFocused' Value='True'><Setter Property='Background' Value='{StaticResource Hover}'/></Trigger>
       </Style.Triggers>
     </Style>
-    <!-- ô nhập API key: như HotkeyBox, trông như chữ trong ô giá trị -->
     <Style x:Key='KeyBox' TargetType='PasswordBox'>
-      <Setter Property='Foreground' Value='{StaticResource Text}'/>
+      <Setter Property='Foreground' Value='White'/>
       <Setter Property='CaretBrush' Value='White'/>
-      <Setter Property='Background' Value='Transparent'/>
-      <Setter Property='BorderThickness' Value='0'/>
-      <Setter Property='Padding' Value='0'/>
-      <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+      <Setter Property='Background' Value='#252C37'/>
+      <Setter Property='BorderBrush' Value='{StaticResource FieldEdge}'/>
+      <Setter Property='BorderThickness' Value='1'/>
+      <Setter Property='Padding' Value='6,3'/>
       <Style.Triggers>
-        <Trigger Property='IsKeyboardFocused' Value='True'><Setter Property='Background' Value='{StaticResource Hover}'/></Trigger>
+        <Trigger Property='IsKeyboardFocused' Value='True'><Setter Property='BorderBrush' Value='#0696D7'/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key='InputWrapStyle' TargetType='Border'>
+      <Setter Property='Background' Value='#2D3440'/>
+      <Setter Property='BorderBrush' Value='{StaticResource FieldEdge}'/>
+      <Setter Property='BorderThickness' Value='1'/>
+      <Setter Property='CornerRadius' Value='2'/>
+      <Style.Triggers>
+        <Trigger Property='IsKeyboardFocusWithin' Value='True'><Setter Property='BorderBrush' Value='#0696D7'/></Trigger>
       </Style.Triggers>
     </Style>
     <!-- dòng bấm được (gợi ý lệnh) -->
@@ -107,8 +118,8 @@
       <Setter Property='Background' Value='Transparent'/>
       <Setter Property='BorderBrush' Value='{StaticResource Head}'/>
       <Setter Property='BorderThickness' Value='1,0,1,1'/>
-      <Setter Property='Padding' Value='5,1,4,1'/>
-      <Setter Property='MinHeight' Value='19'/>
+      <Setter Property='Padding' Value='6,2,5,2'/>
+      <Setter Property='MinHeight' Value='21'/>
       <Setter Property='Cursor' Value='Hand'/>
       <Style.Triggers>
         <Trigger Property='IsMouseOver' Value='True'><Setter Property='Background' Value='{StaticResource Hover}'/></Trigger>
@@ -133,18 +144,19 @@
 
     <Style TargetType='Button'>
       <Setter Property='Foreground' Value='{StaticResource Text}'/>
-      <Setter Property='Height' Value='22'/>
-      <Setter Property='MinWidth' Value='60'/>
+      <Setter Property='Height' Value='24'/>
+      <Setter Property='MinWidth' Value='54'/>
       <Setter Property='Padding' Value='10,0'/>
+      <Setter Property='Cursor' Value='Hand'/>
       <Setter Property='Template'>
         <Setter.Value>
           <ControlTemplate TargetType='Button'>
-            <Border x:Name='b' Background='{StaticResource Field}' BorderBrush='{StaticResource FieldEdge}' BorderThickness='1' Padding='{TemplateBinding Padding}'>
+            <Border x:Name='b' Background='{StaticResource Field}' BorderBrush='{StaticResource FieldEdge}' BorderThickness='1' CornerRadius='2' Padding='{TemplateBinding Padding}'>
               <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#5A6880'/></Trigger>
-              <Trigger Property='IsPressed' Value='True'><Setter TargetName='b' Property='Background' Value='#3B4453'/></Trigger>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#5B6980'/><Setter TargetName='b' Property='BorderBrush' Value='#6C7D99'/></Trigger>
+              <Trigger Property='IsPressed' Value='True'><Setter TargetName='b' Property='Background' Value='#353D4B'/></Trigger>
               <Trigger Property='IsEnabled' Value='False'><Setter TargetName='b' Property='Opacity' Value='0.45'/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -152,9 +164,53 @@
       </Setter>
     </Style>
 
+    <Style x:Key='PrimaryBtn' TargetType='Button' BasedOn='{StaticResource {x:Type Button}}'>
+      <Setter Property='FontWeight' Value='SemiBold'/>
+      <Setter Property='Foreground' Value='White'/>
+      <Setter Property='Height' Value='24'/>
+      <Setter Property='MinWidth' Value='56'/>
+      <Setter Property='Padding' Value='12,0'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='Button'>
+            <Border x:Name='b' Background='#0696D7' BorderBrush='#046FA1' BorderThickness='1' CornerRadius='2' Padding='{TemplateBinding Padding}'>
+              <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#19A6E6'/></Trigger>
+              <Trigger Property='IsPressed' Value='True'><Setter TargetName='b' Property='Background' Value='#057BB2'/></Trigger>
+              <Trigger Property='IsEnabled' Value='False'><Setter TargetName='b' Property='Opacity' Value='0.45'/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key='DangerBtn' TargetType='Button' BasedOn='{StaticResource {x:Type Button}}'>
+      <Setter Property='Foreground' Value='#FFDAD6'/>
+      <Setter Property='Height' Value='24'/>
+      <Setter Property='MinWidth' Value='50'/>
+      <Setter Property='Padding' Value='9,0'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='Button'>
+            <Border x:Name='b' Background='#5A3035' BorderBrush='#7D4148' BorderThickness='1' CornerRadius='2' Padding='{TemplateBinding Padding}'>
+              <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#703A40'/><Setter TargetName='b' Property='BorderBrush' Value='#9E525B'/><Setter Property='Foreground' Value='White'/></Trigger>
+              <Trigger Property='IsPressed' Value='True'><Setter TargetName='b' Property='Background' Value='#452428'/></Trigger>
+              <Trigger Property='IsEnabled' Value='False'><Setter TargetName='b' Property='Background' Value='#353E4C'/><Setter TargetName='b' Property='BorderBrush' Value='{StaticResource FieldEdge}'/><Setter Property='Foreground' Value='{StaticResource Dim}'/><Setter TargetName='b' Property='Opacity' Value='0.5'/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key='IconBtn' TargetType='Button' BasedOn='{StaticResource {x:Type Button}}'>
-      <Setter Property='MinWidth' Value='22'/>
-      <Setter Property='Width' Value='22'/>
+      <Setter Property='MinWidth' Value='24'/>
+      <Setter Property='Width' Value='24'/>
+      <Setter Property='Height' Value='24'/>
       <Setter Property='Padding' Value='0'/>
       <Setter Property='FontFamily' Value='Segoe MDL2 Assets'/>
       <Setter Property='FontSize' Value='12'/>
@@ -168,10 +224,11 @@
       <Setter Property='Height' Value='16'/>
       <Setter Property='Margin' Value='2,0,0,0'/>
       <Setter Property='Focusable' Value='False'/>
+      <Setter Property='Cursor' Value='Hand'/>
       <Setter Property='Template'>
         <Setter.Value>
           <ControlTemplate TargetType='Button'>
-            <Border x:Name='b' Background='Transparent' Opacity='0.5'>
+            <Border x:Name='b' Background='Transparent' CornerRadius='2' Opacity='0.55'>
               <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
             </Border>
             <ControlTemplate.Triggers>
@@ -182,13 +239,14 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <!-- chip tệp đính kèm: cao 19 như dòng Properties -->
+    <!-- chip tệp đính kèm -->
     <Style x:Key='Chip' TargetType='Border'>
       <Setter Property='Background' Value='{StaticResource Field}'/>
       <Setter Property='BorderBrush' Value='{StaticResource FieldEdge}'/>
       <Setter Property='BorderThickness' Value='1'/>
-      <Setter Property='Height' Value='19'/>
-      <Setter Property='Padding' Value='5,0,3,0'/>
+      <Setter Property='CornerRadius' Value='2'/>
+      <Setter Property='Height' Value='20'/>
+      <Setter Property='Padding' Value='6,0,4,0'/>
       <Setter Property='Margin' Value='0,0,4,4'/>
     </Style>
 
@@ -202,7 +260,7 @@
               <Track.Thumb>
                 <Thumb>
                   <Thumb.Template>
-                    <ControlTemplate TargetType='Thumb'><Border Background='#66738A' Margin='2,0'/></ControlTemplate>
+                    <ControlTemplate TargetType='Thumb'><Border Background='#66738A' CornerRadius='2' Margin='2,0'/></ControlTemplate>
                   </Thumb.Template>
                 </Thumb>
               </Track.Thumb>
@@ -212,9 +270,10 @@
       </Setter>
     </Style>
 
-    <!-- như ô giá trị trong Properties: chỉ hiện mũi tên khi rê chuột -->
+    <!-- ô chọn kiểu Properties: luôn hiện mũi tên nhẹ để nhận biết chọn được, sáng rõ khi rê chuột -->
     <Style TargetType='ComboBox'>
       <Setter Property='Foreground' Value='{StaticResource Text}'/>
+      <Setter Property='Cursor' Value='Hand'/>
       <Setter Property='Template'>
         <Setter.Value>
           <ControlTemplate TargetType='ComboBox'>
@@ -223,21 +282,21 @@
                             IsChecked='{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'>
                 <ToggleButton.Template>
                   <ControlTemplate TargetType='ToggleButton'>
-                    <Border Background='Transparent'>
-                      <Path x:Name='arrow' HorizontalAlignment='Right' VerticalAlignment='Center' Margin='0,0,3,0'
-                            Data='M0,0 L7,0 3.5,4 Z' Fill='#D9D9D9' Visibility='Hidden'/>
+                    <Border x:Name='tb' Background='Transparent' CornerRadius='2'>
+                      <Path x:Name='arrow' HorizontalAlignment='Right' VerticalAlignment='Center' Margin='0,0,4,0'
+                            Data='M0,0 L7,0 3.5,4 Z' Fill='#D9D9D9' Opacity='0.5'/>
                     </Border>
                     <ControlTemplate.Triggers>
-                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='arrow' Property='Visibility' Value='Visible'/></Trigger>
-                      <Trigger Property='IsChecked' Value='True'><Setter TargetName='arrow' Property='Visibility' Value='Visible'/></Trigger>
+                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='arrow' Property='Opacity' Value='1'/><Setter TargetName='tb' Property='Background' Value='#455268'/></Trigger>
+                      <Trigger Property='IsChecked' Value='True'><Setter TargetName='arrow' Property='Opacity' Value='1'/><Setter TargetName='tb' Property='Background' Value='#455268'/></Trigger>
                     </ControlTemplate.Triggers>
                   </ControlTemplate>
                 </ToggleButton.Template>
               </ToggleButton>
-              <ContentPresenter IsHitTestVisible='False' Margin='0,0,12,0' VerticalAlignment='Center'
+              <ContentPresenter IsHitTestVisible='False' Margin='0,0,14,0' VerticalAlignment='Center'
                                 Content='{TemplateBinding SelectionBoxItem}' ContentTemplate='{TemplateBinding SelectionBoxItemTemplate}'/>
               <Popup x:Name='PART_Popup' IsOpen='{TemplateBinding IsDropDownOpen}' Placement='Bottom' AllowsTransparency='True' Focusable='False'>
-                <Border Background='{StaticResource Field}' BorderBrush='{StaticResource FieldEdge}' BorderThickness='1' MinWidth='{TemplateBinding ActualWidth}'>
+                <Border Background='{StaticResource Field}' BorderBrush='{StaticResource FieldEdge}' BorderThickness='1' CornerRadius='2' MinWidth='{TemplateBinding ActualWidth}'>
                   <ScrollViewer MaxHeight='260'><ItemsPresenter/></ScrollViewer>
                 </Border>
               </Popup>
@@ -252,7 +311,7 @@
       <Setter Property='Template'>
         <Setter.Value>
           <ControlTemplate TargetType='ComboBoxItem'>
-            <Border x:Name='b' Background='Transparent' Padding='5,2'><ContentPresenter/></Border>
+            <Border x:Name='b' Background='Transparent' Padding='6,3'><ContentPresenter/></Border>
             <ControlTemplate.Triggers>
               <Trigger Property='IsHighlighted' Value='True'><Setter TargetName='b' Property='Background' Value='#0696D7'/></Trigger>
             </ControlTemplate.Triggers>
@@ -261,7 +320,15 @@
       </Setter>
     </Style>
 
-    <!-- nhóm: thanh 20px #2E3440, chữ đậm, tam giác bên phải; bấm để thu gọn. Lề trái 17px như Properties -->
+    <Style x:Key='KeyRowToggle' TargetType='Border'>
+      <Setter Property='Background' Value='#3B4453'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Style.Triggers>
+        <Trigger Property='IsMouseOver' Value='True'><Setter Property='Background' Value='{StaticResource Hover}'/></Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- nhóm: thanh 21px #2E3440, chữ đậm, tam giác bên phải; bấm để thu gọn. Lề trái 17px như Properties -->
     <Style x:Key='Section' TargetType='Expander'>
       <Setter Property='IsExpanded' Value='True'/>
       <Setter Property='Foreground' Value='{StaticResource Text}'/>
@@ -269,18 +336,19 @@
       <Setter Property='Template'>
         <Setter.Value>
           <ControlTemplate TargetType='Expander'>
-            <DockPanel>
-              <ToggleButton DockPanel.Dock='Top' Content='{TemplateBinding Header}' Foreground='{StaticResource Text}'
+            <DockPanel Background='#3B4453'>
+              <ToggleButton DockPanel.Dock='Top' Content='{TemplateBinding Header}' Foreground='{StaticResource Text}' Cursor='Hand'
                             IsChecked='{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'>
                 <ToggleButton.Template>
                   <ControlTemplate TargetType='ToggleButton'>
-                    <Border Background='{StaticResource Head}' Height='20' Padding='7,0,9,0'>
+                    <Border x:Name='hdr' Background='{StaticResource Head}' Height='21' Padding='7,0,9,0'>
                       <DockPanel>
                         <Path x:Name='tri' DockPanel.Dock='Right' VerticalAlignment='Center' Data='M0,0 L8,0 4,4 Z' Fill='#D9D9D9'/>
                         <ContentPresenter VerticalAlignment='Center' TextElement.FontWeight='Bold'/>
                       </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='hdr' Property='Background' Value='#343C4A'/></Trigger>
                       <Trigger Property='IsChecked' Value='False'><Setter TargetName='tri' Property='Data' Value='M4,0 L4,8 0,4 Z'/></Trigger>
                     </ControlTemplate.Triggers>
                   </ControlTemplate>
@@ -300,7 +368,7 @@
   <DockPanel>
 
   <!-- thanh trạng thái -->
-  <Border DockPanel.Dock='Bottom' Background='{StaticResource Head}' Height='20' Padding='7,0'>
+  <Border DockPanel.Dock='Bottom' Background='{StaticResource Head}' Height='21' Padding='7,0'>
     <DockPanel>
       <TextBlock x:Name='ModelLabel' DockPanel.Dock='Right' Foreground='{StaticResource Dim}' VerticalAlignment='Center' Margin='8,0,0,0'/>
       <TextBlock x:Name='Status' Foreground='{StaticResource Label}' VerticalAlignment='Center' Text='Sẵn sàng' TextTrimming='CharacterEllipsis'/>
@@ -309,70 +377,122 @@
 
   <!-- tệp đính kèm + ô nhập + nút -->
   <StackPanel DockPanel.Dock='Bottom' Margin='17,6,4,6'>
-    <WrapPanel x:Name='Chips' Visibility='Collapsed'/>
-    <Grid>
-      <TextBox x:Name='Input' MinHeight='54' MaxHeight='160' TextWrapping='Wrap' AcceptsReturn='True' VerticalScrollBarVisibility='Auto'
-               Background='{StaticResource Field}' Foreground='{StaticResource Text}' BorderBrush='{StaticResource FieldEdge}' CaretBrush='White' Padding='2'/>
-      <TextBlock x:Name='Hint' Margin='6,4' IsHitTestVisible='False' Foreground='{StaticResource Dim}' TextWrapping='Wrap'
-                 Text='Nhập yêu cầu cho Claude... (Enter gửi, Shift+Enter xuống dòng, Esc dừng; Ctrl+V/kéo thả để đính kèm)'/>
-    </Grid>
+    <WrapPanel x:Name='Chips' Visibility='Collapsed' Margin='0,0,0,2'/>
+    <Border x:Name='InputWrap' Style='{StaticResource InputWrapStyle}'>
+      <Grid>
+        <TextBox x:Name='Input' MinHeight='56' MaxHeight='160' TextWrapping='Wrap' AcceptsReturn='True' VerticalScrollBarVisibility='Auto'
+                 Background='Transparent' Foreground='{StaticResource Text}' BorderThickness='0' CaretBrush='White' Padding='6,4'/>
+        <TextBlock x:Name='Hint' Margin='8,5' IsHitTestVisible='False' Foreground='{StaticResource Dim}' TextWrapping='Wrap'
+                   Text='Nhập yêu cầu cho Claude... (Enter gửi, Shift+Enter xuống dòng, Esc dừng; Ctrl+V/kéo thả để đính kèm)'/>
+      </Grid>
+    </Border>
     <DockPanel Margin='0,6,0,0' LastChildFill='False'>
       <Button x:Name='AttachBtn' Style='{StaticResource IconBtn}' Content='&#xE723;'
               ToolTip='Đính kèm tệp: ảnh, PDF, văn bản, Excel (hoặc Ctrl+V, kéo thả). Tệp được gửi lên Anthropic cùng tin nhắn. Chỉ đính kèm tệp bạn tin.'/>
-      <Button x:Name='CaptureBtn' Style='{StaticResource IconBtn}' Content='&#xE7A8;' Margin='4,0,0,0' ToolTip='Chụp vùng màn hình (palette tạm ẩn; Esc huỷ)'/>
-      <Button x:Name='HistBtn' Style='{StaticResource IconBtn}' Content='&#xE81C;' Margin='4,0,0,0' ToolTip='Hội thoại cũ của bản vẽ này (chỉ xem, AI không nhận)'/>
-      <Button x:Name='NewBtn' Style='{StaticResource IconBtn}' Content='&#xE710;' Margin='4,0,0,0' ToolTip='Hội thoại mới (giữ hội thoại cũ; xem lại bằng nút ⟲)'/>
-      <Button x:Name='SendBtn' DockPanel.Dock='Right' Content='Gửi' ToolTip='Gửi (Enter)'/>
-      <Button x:Name='StopBtn' DockPanel.Dock='Right' Content='Dừng' Margin='0,0,4,0' IsEnabled='False' ToolTip='Dừng (Esc)'/>
+      <Button x:Name='CaptureBtn' Style='{StaticResource IconBtn}' Content='&#xE7A8;' Margin='3,0,0,0' ToolTip='Chụp vùng màn hình (palette tạm ẩn; Esc huỷ)'/>
+      <Button x:Name='HistBtn' Style='{StaticResource IconBtn}' Content='&#xE81C;' Margin='6,0,0,0' ToolTip='Hội thoại cũ của bản vẽ này (chỉ xem, AI không nhận)'/>
+      <Button x:Name='NewBtn' Style='{StaticResource IconBtn}' Content='&#xE710;' Margin='3,0,0,0' ToolTip='Hội thoại mới (giữ hội thoại cũ; xem lại bằng nút ⟲)'/>
+      <Button x:Name='SendBtn' DockPanel.Dock='Right' Style='{StaticResource PrimaryBtn}' Content='Gửi' ToolTip='Gửi (Enter)'/>
+      <Button x:Name='StopBtn' DockPanel.Dock='Right' Style='{StaticResource DangerBtn}' Content='Dừng' Margin='0,0,4,0' IsEnabled='False' ToolTip='Dừng (Esc)'/>
     </DockPanel>
   </StackPanel>
 
   <Expander x:Name='SettingsSection' DockPanel.Dock='Top' Style='{StaticResource Section}' Header='Cài đặt' IsExpanded='False' Margin='17,3,4,0'>
-    <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width='45*'/><ColumnDefinition Width='55*'/></Grid.ColumnDefinitions>
-      <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-      <Border Style='{StaticResource Key}' ToolTip='Bộ não của palette: Claude (Anthropic), Codex (OpenAI) hoặc Google (Antigravity). Đổi nhà cung cấp = hội thoại mới.'><TextBlock Text='Nhà cung cấp'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Column='1'><ComboBox x:Name='Provider'/></Border>
-      <Border Style='{StaticResource Key}' Grid.Row='1'><TextBlock Text='Model'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Row='1' Grid.Column='1'><ComboBox x:Name='Model'/></Border>
-      <Border Style='{StaticResource Key}' Grid.Row='2'><TextBlock Text='Mức suy nghĩ'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Row='2' Grid.Column='1'><ComboBox x:Name='Effort'/></Border>
-      <Border Style='{StaticResource Key}' Grid.Row='3' ToolTip='Có: tự gửi kèm handle các đối tượng đang chọn trong bản vẽ'>
-        <TextBlock Text='Kèm đối tượng chọn' TextTrimming='CharacterEllipsis'/>
+    <Grid Background='#3B4453'>
+      <Grid.ColumnDefinitions><ColumnDefinition Width='44*'/><ColumnDefinition Width='56*'/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+      </Grid.RowDefinitions>
+      <Border Style='{StaticResource Key}' Grid.Row='0' ToolTip='Chọn nhà cung cấp AI cho bản vẽ. Đổi nhà cung cấp sẽ bắt đầu hội thoại mới.'><TextBlock Text='Nhà cung cấp' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='0' Grid.Column='1'><ComboBox x:Name='Provider'/></Border>
+      <Border Style='{StaticResource Key}' Grid.Row='1' ToolTip='Tài khoản: đăng nhập riêng cho palette bằng /login. API key: key riêng theo nhà cung cấp. Google Antigravity dùng tài khoản, Gemini API dùng key.'><TextBlock Text='Đăng nhập' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='1' Grid.Column='1'><ComboBox x:Name='AuthMode'/></Border>
+      <Border x:Name='ApiKeyHeader' Grid.Row='2' Grid.ColumnSpan='2' Style='{StaticResource KeyRowToggle}' ToolTip='Bấm để mở hoặc thu gọn khung nhập API key'>
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width='44*'/><ColumnDefinition Width='56*'/></Grid.ColumnDefinitions>
+          <Border BorderBrush='{StaticResource Head}' BorderThickness='1,0,0,1' Padding='6,2,5,2' MinHeight='21'>
+            <DockPanel>
+              <Grid Width='9' Height='9' Margin='0,0,4,0' VerticalAlignment='Center'>
+                <Path x:Name='ApiKeyTriRight' Data='M2,1 L6,4.5 L2,8 Z' Fill='#D9D9D9' HorizontalAlignment='Center' VerticalAlignment='Center'/>
+                <Path x:Name='ApiKeyTriDown' Data='M1,2.5 L8,2.5 L4.5,6.5 Z' Fill='#D9D9D9' HorizontalAlignment='Center' VerticalAlignment='Center' Visibility='Collapsed'/>
+              </Grid>
+              <TextBlock x:Name='KeyCaption' Text='API key' Foreground='{StaticResource Label}' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+            </DockPanel>
+          </Border>
+          <Border Grid.Column='1' BorderBrush='{StaticResource Head}' BorderThickness='1,0,1,1' Padding='5,2,6,2' MinHeight='21'>
+            <DockPanel>
+              <TextBlock x:Name='ApiKeyToggleLink' DockPanel.Dock='Right' Style='{StaticResource Link}' Text='Đổi' Margin='6,0,0,0' VerticalAlignment='Center'/>
+              <Ellipse x:Name='ApiKeyDot' Width='6' Height='6' Fill='#3DDC84' Margin='0,0,5,0' VerticalAlignment='Center'/>
+              <TextBlock x:Name='ApiKeySummary' Foreground='{StaticResource Dim}' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+            </DockPanel>
+          </Border>
+        </Grid>
       </Border>
-      <Border Style='{StaticResource Val}' Grid.Row='3' Grid.Column='1'><ComboBox x:Name='WithSelection'/></Border>
-      <Border Style='{StaticResource Key}' Grid.Row='4' ToolTip='Chỉ khi AutoCAD đang ở trước (không chiếm phím của chương trình khác).'>
-        <TextBlock Text='Phím chụp vùng' TextTrimming='CharacterEllipsis'/>
+      <Border x:Name='ApiKeyVal' Grid.Row='3' Grid.ColumnSpan='2' Background='#2F3744' BorderBrush='{StaticResource Head}' BorderThickness='1,0,1,1' Visibility='Collapsed'>
+        <Border BorderBrush='#0696D7' BorderThickness='2,0,0,0' Padding='6,5,6,5'>
+          <StackPanel>
+            <Grid Margin='0,0,0,4'>
+              <PasswordBox x:Name='ApiKeyBox' Style='{StaticResource KeyBox}' AutomationProperties.Name='Nhập API key' MinHeight='23' VerticalContentAlignment='Center'/>
+              <TextBlock x:Name='ApiKeyHint' Text='Nhập hoặc dán API key' IsHitTestVisible='False' Margin='7,0' VerticalAlignment='Center' Foreground='{StaticResource Dim}'/>
+            </Grid>
+            <DockPanel LastChildFill='False'>
+              <Button x:Name='ApiKeySave' Style='{StaticResource PrimaryBtn}' Height='21' Padding='6,0' MinWidth='0' Content='Lưu key' ToolTip='Lưu key cho nhà cung cấp đang chọn'/>
+              <Button x:Name='ApiKeyPaste' Height='21' Padding='6,0' MinWidth='0' Margin='3,0,0,0' Content='Dán &amp; lưu' ToolTip='Dán key từ clipboard và lưu ngay'/>
+              <Button x:Name='ApiKeyClear' DockPanel.Dock='Right' Style='{StaticResource DangerBtn}' Height='21' Padding='6,0' MinWidth='0' Content='Xóa key' ToolTip='Xóa key đã lưu của nhà cung cấp đang chọn'/>
+            </DockPanel>
+            <TextBlock x:Name='AuthStatus' FontSize='11' Foreground='{StaticResource Dim}' TextWrapping='Wrap' Margin='0,4,0,0'/>
+          </StackPanel>
+        </Border>
       </Border>
-      <Border Style='{StaticResource Val}' Grid.Row='4' Grid.Column='1'>
+      <Border Style='{StaticResource Key}' Grid.Row='4'><TextBlock Text='Model' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='4' Grid.Column='1'><ComboBox x:Name='Model'/></Border>
+      <Border Style='{StaticResource Key}' Grid.Row='5'><TextBlock Text='Mức suy nghĩ' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='5' Grid.Column='1'><ComboBox x:Name='Effort'/></Border>
+      <Border Style='{StaticResource Key}' Grid.Row='6' ToolTip='Có: tự gửi kèm handle các đối tượng đang chọn trong bản vẽ'>
+        <TextBlock Text='Kèm đối tượng chọn' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+      </Border>
+      <Border Style='{StaticResource Val}' Grid.Row='6' Grid.Column='1'><ComboBox x:Name='WithSelection'/></Border>
+      <Border Style='{StaticResource Key}' Grid.Row='7' ToolTip='Chỉ khi AutoCAD đang ở trước (không chiếm phím của chương trình khác).'>
+        <TextBlock Text='Phím chụp vùng' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+      </Border>
+      <Border Style='{StaticResource Val}' Grid.Row='7' Grid.Column='1'>
         <DockPanel>
-          <TextBlock x:Name='HotkeyCaptureClear' DockPanel.Dock='Right' Text='×' Foreground='{StaticResource Dim}' Cursor='Hand' Margin='4,0,2,0' ToolTip='Tắt phím tắt này'/>
+          <TextBlock x:Name='HotkeyCaptureClear' DockPanel.Dock='Right' Text='×' Foreground='{StaticResource Dim}' Cursor='Hand' VerticalAlignment='Center' Margin='4,0,2,0' ToolTip='Tắt phím tắt này'/>
           <TextBox x:Name='HotkeyCapture' Style='{StaticResource HotkeyBox}'/>
         </DockPanel>
       </Border>
-      <Border Style='{StaticResource Key}' Grid.Row='5' ToolTip='Chỉ trong AutoCAD, như Ctrl+1 với Properties. Lệnh CLAUDE cũng bật/tắt.'>
-        <TextBlock Text='Phím ẩn/hiện palette' TextTrimming='CharacterEllipsis'/>
+      <Border Style='{StaticResource Key}' Grid.Row='8' ToolTip='Chỉ trong AutoCAD, như Ctrl+1 với Properties. Lệnh CLAUDE cũng bật/tắt.'>
+        <TextBlock Text='Phím ẩn/hiện palette' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
       </Border>
-      <Border Style='{StaticResource Val}' Grid.Row='5' Grid.Column='1'>
+      <Border Style='{StaticResource Val}' Grid.Row='8' Grid.Column='1'>
         <DockPanel>
-          <TextBlock x:Name='HotkeyToggleClear' DockPanel.Dock='Right' Text='×' Foreground='{StaticResource Dim}' Cursor='Hand' Margin='4,0,2,0' ToolTip='Tắt phím tắt này'/>
+          <TextBlock x:Name='HotkeyToggleClear' DockPanel.Dock='Right' Text='×' Foreground='{StaticResource Dim}' Cursor='Hand' VerticalAlignment='Center' Margin='4,0,2,0' ToolTip='Tắt phím tắt này'/>
           <TextBox x:Name='HotkeyToggle' Style='{StaticResource HotkeyBox}'/>
         </DockPanel>
       </Border>
-      <Border Style='{StaticResource Key}' Grid.Row='6'><TextBlock Text='Gợi ý (goi_y.txt)' TextTrimming='CharacterEllipsis'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Row='6' Grid.Column='1'>
-        <StackPanel Orientation='Horizontal'>
-          <TextBlock x:Name='EditSuggestions' Text='Sửa' Foreground='#6CB6FF' Cursor='Hand' TextDecorations='{StaticResource LinkUnderline}'/>
-          <TextBlock x:Name='ReloadSuggestions' Text='Nạp lại' Foreground='#6CB6FF' Cursor='Hand' TextDecorations='{StaticResource LinkUnderline}' Margin='10,0,0,0'/>
+      <Border Style='{StaticResource Key}' Grid.Row='9'><TextBlock Text='Gợi ý (goi_y.txt)' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='9' Grid.Column='1'>
+        <StackPanel Orientation='Horizontal' VerticalAlignment='Center'>
+          <TextBlock x:Name='EditSuggestions' Text='Sửa' Style='{StaticResource Link}'/>
+          <TextBlock x:Name='ReloadSuggestions' Text='Nạp lại' Style='{StaticResource Link}' Margin='10,0,0,0'/>
         </StackPanel>
       </Border>
-      <!-- skill (3.1.1): nhãn | [chữ trạng thái giãn][link "Quản lý ▾" mở menu]. Grid Margin phải 14 = ô nút × của hàng API key: link thẳng mép phải với "Lưu" -->
-      <Border Style='{StaticResource Key}' Grid.Row='7' ToolTip='Agent Skills: hướng dẫn cách làm do bạn viết hoặc nạp (SKILL.md). Skill là chương trình chạy với quyền của bạn: chỉ nạp skill bạn đã đọc hoặc tin nguồn.'><TextBlock Text='Skill'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Row='7' Grid.Column='1'>
-        <Grid Margin='0,0,14,0'>
+      <Border Style='{StaticResource Key}' Grid.Row='10' ToolTip='Agent Skills: hướng dẫn cách làm do bạn viết hoặc nạp (SKILL.md). Skill là chương trình chạy với quyền của bạn: chỉ nạp skill bạn đã đọc hoặc tin nguồn.'><TextBlock Text='Skill' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/></Border>
+      <Border Style='{StaticResource Val}' Grid.Row='10' Grid.Column='1'>
+        <Grid Margin='0,0,2,0'>
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='Auto'/></Grid.ColumnDefinitions>
-          <TextBlock x:Name='SkillStatus' TextTrimming='CharacterEllipsis'/>
-          <TextBlock x:Name='SkillManage' Grid.Column='1' Style='{StaticResource Link}' Text='Quản lý ▾' Margin='6,0,0,0' ToolTip='Mở thư mục skill, tạo skill mới, nạp hoặc kiểm tra skill (dùng chung cho Claude, Codex, Google)'>
+          <TextBlock x:Name='SkillStatus' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+          <TextBlock x:Name='SkillManage' Grid.Column='1' Style='{StaticResource Link}' Text='Quản lý ▾' VerticalAlignment='Center' Margin='6,0,0,0' ToolTip='Mở thư mục skill, tạo skill mới, nạp hoặc kiểm tra skill (dùng chung cho Claude, Codex, Google)'>
             <TextBlock.ContextMenu>
               <ContextMenu x:Name='SkillMenu' Style='{StaticResource DarkMenu}' ItemContainerStyle='{StaticResource DarkMenuItem}'>
                 <MenuItem x:Name='MenuLogin' Header='Đăng nhập…' ToolTip='Đăng nhập tài khoản cho nhà cung cấp đã chọn (cửa sổ console riêng của palette)'/>
@@ -390,18 +510,6 @@
           </TextBlock>
         </Grid>
       </Border>
-      <Border Style='{StaticResource Key}' Grid.Row='8' ToolTip='Tài khoản: đăng nhập riêng cho palette bằng /login. API key: key của Anthropic hoặc OpenAI (Google chỉ có tài khoản).'><TextBlock Text='Đăng nhập'/></Border>
-      <Border Style='{StaticResource Val}' Grid.Row='8' Grid.Column='1'><ComboBox x:Name='AuthMode'/></Border>
-      <Border x:Name='ApiKeyLabel' Style='{StaticResource Key}' Grid.Row='9'><TextBlock Text='API key'/></Border>
-      <Border x:Name='ApiKeyVal' Style='{StaticResource Val}' Grid.Row='9' Grid.Column='1'>
-        <DockPanel>
-          <TextBlock x:Name='ApiKeyClear' DockPanel.Dock='Right' Text='×' Foreground='{StaticResource Dim}' Cursor='Hand' Margin='4,0,2,0' ToolTip='Xoá key đã lưu'/>
-          <TextBlock x:Name='ApiKeySave' DockPanel.Dock='Right' Text='Lưu' Foreground='#6CB6FF' Cursor='Hand' TextDecorations='{StaticResource LinkUnderline}' Margin='6,0,0,0' ToolTip='Lưu key (mã hoá theo tài khoản Windows)'/>
-          <TextBlock x:Name='ApiKeyPaste' DockPanel.Dock='Right' Text='Dán &amp; lưu' Foreground='#6CB6FF' Cursor='Hand' TextDecorations='{StaticResource LinkUnderline}' Margin='6,0,0,0' ToolTip='Dán key từ clipboard và lưu ngay (không cần bấm vào ô)'/>
-          <PasswordBox x:Name='ApiKeyBox' Style='{StaticResource KeyBox}' ToolTip='Dùng key riêng cho AutoCAD, đặt hạn mức chi cho workspace trong Console. Mã do Claude chạy (run_python) vẫn có thể đọc được key nếu bị nội dung bản vẽ/tệp đính kèm lừa.'/>
-        </DockPanel>
-      </Border>
-      <TextBlock x:Name='AuthStatus' Grid.Row='10' Grid.ColumnSpan='2' Foreground='{StaticResource Dim}' TextWrapping='Wrap' Margin='4,2,4,4'/>
     </Grid>
   </Expander>
 
@@ -418,15 +526,15 @@
   </Expander>
 
   <Expander Style='{StaticResource Section}' Header='Hội thoại'>
-    <Border BorderBrush='{StaticResource Head}' BorderThickness='1,0,1,1'>
+    <Border Background='#363F4D' BorderBrush='{StaticResource Head}' BorderThickness='1,0,1,1'>
       <ScrollViewer x:Name='LogScroll' VerticalScrollBarVisibility='Auto'>
-        <StackPanel x:Name='Log' Margin='5,2,5,6'/>
+        <StackPanel x:Name='Log' Margin='6,4,6,8'/>
       </ScrollViewer>
     </Border>
   </Expander>
   </DockPanel>
   <!-- lớp phủ khi kéo tệp vào palette (ClaudeUi.ShowDropHint) -->
-  <Border x:Name='DropHint' Visibility='Collapsed' IsHitTestVisible='False' Margin='4'
+  <Border x:Name='DropHint' Visibility='Collapsed' IsHitTestVisible='False' Margin='4' CornerRadius='2'
           Background='#CC2E3440' BorderBrush='#0696D7' BorderThickness='1'>
     <TextBlock Text='Thả tệp vào đây để đính kèm' HorizontalAlignment='Center' VerticalAlignment='Center' Foreground='{StaticResource Text}'/>
   </Border>
