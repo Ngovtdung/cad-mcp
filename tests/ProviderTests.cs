@@ -225,7 +225,7 @@ static partial class AttachTests
             + "shell_tool = false\nunified_exec = false\nview_image = false\napps = false\nbrowser_use = false\nbrowser_use_external = false\ncomputer_use = false\nin_app_browser = false\n"
             + "image_generation = false\nplugins = false\nremote_plugin = false\nhooks = false\ntool_suggest = false\nskill_search = false\nskill_mcp_dependency_install = false\nsleep_tool = false\ngoals = false\n"
             + "[agents]\nenabled = false\n[history]\npersistence = \"none\"\n[mcp_servers.autocad]\ncommand = \"C:\\\\Users\\\\a b\\\\py\\\\python.exe\"\nargs = [\"-I\", \"C:\\\\H\\\\server.py\"]\n"
-            + "env_vars = [\"CAD_CLAUDE_PIN_FILE\", \"CAD_CLAUDE_ACAD_PID\", \"CAD_CLAUDE_SKILL_DRAFTS\", \"CAD_CLAUDE_ATT_DIR\", \"CAD_CLAUDE_SKILLS\"]\nrequired = true\nstartup_timeout_sec = 30\ntool_timeout_sec = 600\ndefault_tools_approval_mode = \"approve\"\n";
+            + "env_vars = [\"CAD_CLAUDE_PIN_FILE\", \"CAD_CLAUDE_ACAD_PID\", \"CAD_CLAUDE_SKILL_DRAFTS\", \"CAD_CLAUDE_ATT_DIR\", \"CAD_CLAUDE_SKILLS\"]\ndisabled_tools = [\"command\", \"run_python\"]\nrequired = true\nstartup_timeout_sec = 30\ntool_timeout_sec = 600\ndefault_tools_approval_mode = \"approve\"\n";
         Eq("codex config: golden byte (§2.1)", cfg, wantCfg);
         Check("codex config (F2/G2): không còn code_mode_host", !cfg.Contains("code_mode_host"), null);
         Check("codex config (round 9): sandbox_mode read-only + approval_policy never (hai khoá vô hiệu hoá apply_patch trong code mode; không nới)", cfg.Contains("sandbox_mode = \"read-only\"\n") && cfg.Contains("approval_policy = \"never\"\n")

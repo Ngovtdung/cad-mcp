@@ -47,6 +47,12 @@ async def integration():
         async with stdio_client(params, errlog=quiet) as (r, w):
             async with ClientSession(r, w) as session:
                 await session.initialize()
+                catalog = {t.name for t in (await session.list_tools()).tools}
+                assert {"info", "line", "circle"} <= catalog
+                assert not {"command", "run_python"} & catalog
+                for name in ("command", "run_python"):
+                    blocked = await session.call_tool(name, {})
+                    assert blocked.is_error
                 def fake(provider, key, data):
                     listed = {t["function"]["name"] for t in data["tools"]}
                     assert "circle" in listed and not {"command", "run_python"} & listed

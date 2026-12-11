@@ -24,7 +24,7 @@ import pypdfium2
 assert not ({"V8", "XFA"} & set(pypdfium2.PDFIUM_INFO.flags)), "pypdfium2 co V8/XFA: %r" % (pypdfium2.PDFIUM_INFO.flags,)
 print("IMPORT OK", sys.version.split()[0])
 """
-NEED_TOOLS = {"info", "command", "list_entities", "read_pdf"}
+NEED_TOOLS = {"info", "line", "list_entities", "read_pdf"}
 SECRET_ENV = re.compile(r"(?i)^(PYTHON|ANTHROPIC_|CLAUDE_|DEEPSEEK_)")
 
 
@@ -118,9 +118,18 @@ def check(app):
         timer.cancel()
         p.kill()
         p.wait()
+    if names & {"run_python", "command"}:
+        raise RuntimeError("MCP exposed an unrestricted execution tool")
     if not NEED_TOOLS <= names:
         raise RuntimeError(f"thiếu tool: {sorted(NEED_TOOLS - names)}")
     print(f"MCP OK: {len(names)} tool")
+    for name, decision in (("mcp_autocad_info", "allow"), ("search_web", "deny"),
+                           ("mcp_autocad_run_python", "deny"), ("call_mcp_tool", "deny")):
+        event = {"hookEventName": "PreToolUse", "toolCall": {"name": name}}
+        hook = subprocess.run([str(py), "-I", "-S", "-B", str(app / "AgyToolGuard.py")],
+                              input=json.dumps(event), capture_output=True, text=True, timeout=10, check=True)
+        if json.loads(hook.stdout).get("decision") != decision:
+            raise RuntimeError("Antigravity tool policy mismatch")
     check_xls(app)
     check_pdf(app)
 

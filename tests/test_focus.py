@@ -65,14 +65,11 @@ def real_mcp_case():
     """Ca 4 (tiến trình riêng): tools/list giữ nguyên tên + schema với mcp thật."""
     s = load(real_mcp=True)
     tools = {t.name: t for t in asyncio.run(s.mcp.list_tools())}
-    check("ca 4: đủ 42 tool (40 cũ + read_pdf + load_skill)", len(tools) == 42 and "read_pdf" in tools and "load_skill" in tools, len(tools))
-    for name in ("run_python", "screenshot", "zoom_extents", "undo", "redo", "mirror", "offset", "array_rect",
+    check("ca 4: đủ 40 tool CAD", len(tools) == 40 and "read_pdf" in tools and "load_skill" in tools, len(tools))
+    for name in ("screenshot", "zoom_extents", "undo", "redo", "mirror", "offset", "array_rect",
                  "array_polar", "ellipse", "create_block", "list_blocks", "save_skill"):
         check("ca 4: có tool " + name, name in tools)
-    rp = tools.get("run_python")
-    sch = rp.input_schema if rp and hasattr(rp, "input_schema") else getattr(rp, "inputSchema", {})
-    check("ca 4: run_python có code (string, bắt buộc)",
-          sch.get("properties", {}).get("code", {}).get("type") == "string" and sch.get("required") == ["code"], sch)
+    check("MCP blocks arbitrary commands and code", not {"command", "run_python"} & tools.keys())
     sc = tools.get("screenshot")
     sch = sc.input_schema if hasattr(sc, "input_schema") else getattr(sc, "inputSchema", {})
     check("ca 4: screenshot có zoom_extents (boolean), không bắt buộc",
@@ -134,10 +131,10 @@ check("ca 2: gán Visible trên AcadApplication bị chặn", raised(lambda: set
 check("ca 2: đọc .Visible vẫn được", s._R(Fake()).Visible is True)
 check("ca 2: đọc .ActiveDocument vẫn được", s._R(Fake()).ActiveDocument == "d")
 
-# --- ca 3: lỗi tool không bị che: run_python ném ToolError có chữ lỗi thật ---
+# --- ca 3: lỗi tool không bị che: info ném ToolError có chữ lỗi thật ---
 s._doc = lambda: (_ for _ in ()).throw(RuntimeError("bản vẽ X"))
-check("ca 3: run_python ném ToolError chứa 'bản vẽ X'", raised(lambda: s.run_python("1"), ToolError, "bản vẽ X"))
-check("ca 3: ToolError có tên lỗi gốc", raised(lambda: s.run_python("1"), ToolError, "RuntimeError"))
+check("ca 3: info ném ToolError chứa 'bản vẽ X'", raised(lambda: s.info(), ToolError, "bản vẽ X"))
+check("ca 3: ToolError có tên lỗi gốc", raised(lambda: s.info(), ToolError, "RuntimeError"))
 
 # --- ca 4: mcp thật, tiến trình riêng ---
 p = subprocess.run([sys.executable, "-I", "-B", os.path.abspath(__file__), "--real"], capture_output=True, text=True,

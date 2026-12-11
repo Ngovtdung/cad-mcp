@@ -13,7 +13,6 @@ import re
 import secrets
 import stat
 import sys
-import traceback
 import time
 import types
 import unicodedata
@@ -306,14 +305,6 @@ def _copies(src, place, n):
             with contextlib.suppress(Exception):
                 e.Delete()
         raise
-
-
-@_tool()
-def command(cmd: str) -> str:
-    """Gửi lệnh AutoCAD/AutoLISP y như gõ ở command line, vd 'RECTANG 0,0 100,50' hoặc '(command "_.ZOOM" "_E")'.
-    Chạy bất đồng bộ, không trả kết quả."""
-    _doc().SendCommand(cmd.rstrip("\n") + "\n")
-    return "sent"
 
 
 @_tool(undo=True)
@@ -1101,34 +1092,6 @@ def screenshot(zoom_extents: bool = False) -> Image:
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=80)
     return Image(data=buf.getvalue(), format="jpeg")
-
-
-@_tool()
-def run_python(code: str) -> str:
-    """Chạy code Python trong 1 lần gọi — dùng cho tính toán và thao tác hàng loạt (nhanh hơn gọi nhiều tool lẻ).
-    Có sẵn: doc (bản vẽ làm việc ĐÃ GHIM - không phải tab đang mở), ms (ModelSpace), pt(x,y,z=0) tạo điểm,
-    arr(list số) tạo mảng double, zoom(x1,y1,x2,y2), _is_active(doc).
-    KHÔNG dùng doc.Application.ActiveDocument để sửa bản vẽ.
-    math, và mọi tool khác của server này như hàm Python (line, circle, polyline, get_entity, ...).
-    API COM AutoCAD: ms.AddLine(pt(..),pt(..)), doc.HandleToObject(h), ms.Count, ms.Item(i), e.Delete()...
-    Gán kết quả vào biến `result` hoặc dùng print(); trả về output dạng text."""
-    doc = _doc()
-    out = io.StringIO()
-    ns = dict(globals(), doc=doc, ms=doc.ModelSpace, pt=_pt,
-              arr=lambda xs: win32com.client.VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, [float(x) for x in xs]))
-    global _undo_depth
-    with _UNDO_LOCK:  # Q2: depth > 0 -> tool con (line, circle...) không đặt mốc undo; run_python không có mốc nào
-        _undo_depth += 1
-        try:
-            with contextlib.redirect_stdout(out):
-                exec(code, ns)
-        except Exception:
-            return out.getvalue() + traceback.format_exc(limit=3)
-        finally:
-            _undo_depth -= 1
-    if "result" in ns:
-        print(ns["result"], file=out)
-    return out.getvalue() or "ok"
 
 
 # ---------- read_pdf: đọc PDF đính kèm cho Codex (spec-multi-provider §2.5, §5.6; review M3, L2) ----------

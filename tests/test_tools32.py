@@ -202,16 +202,6 @@ d = fresh()
 s.rectangle(0, 0, 10, 5)
 check("T1 rectangle->polyline lồng: đúng 1 cặp mốc", d.log == ["start", "AddLightWeightPolyline", "end"], d.log)
 d = fresh()
-s.run_python("line(0, 0, 1, 1)\nline(0, 0, 2, 2)")
-check("T1 Q2 run_python: tool con KHÔNG đặt mốc (không có mốc nào, không nhóm mở dở khi bị Dừng)",
-      d.log == ["AddLine", "AddLine"], d.log)
-d = fresh()
-s.run_python("pass")
-check("T1 Q2 run_python tự nó không đặt mốc", d.log == [], d.log)
-d = fresh()
-s.run_python("ms.AddLine(1, 2)")
-check("T1 Q2 run_python gọi COM trực tiếp: không mốc (không để nhóm mở dở khi bị Dừng)", d.log == ["AddLine"], d.log)
-d = fresh()
 d.cmd = 1
 s.line(0, 0, 1, 1)
 check("T1 CMDACTIVE≠0: không mốc, vẫn vẽ", d.log == ["AddLine"], d.log)
@@ -390,14 +380,6 @@ check("T7 save: không mốc", "start" not in d.log, d.log)
 
 
 # --- review C2 / N-a / N-b ---
-d = fresh()
-s.run_python("for i in range(3):\n    line(0, 0, i + 1, 1)")
-check("C2 run_python vòng 3 line: không mốc nào, depth về 0", d.log == ["AddLine"] * 3 and s._undo_depth == 0, (d.log, s._undo_depth))
-d = fresh()
-s.run_python("raise ValueError('x')")
-check("C2 run_python lỗi trong mã: depth vẫn về 0", s._undo_depth == 0, s._undo_depth)
-s.line(0, 0, 1, 1)
-check("C2 sau run_python lỗi: tool thường lại có mốc", d.log[-3:] == ["start", "AddLine", "end"], d.log)
 d = fresh()
 d.end_error = True
 r = None

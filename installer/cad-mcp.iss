@@ -331,14 +331,11 @@ end;
 function RiskText: String;
 begin
   Result :=
-    'Palette cho phép Claude TỰ ĐỘNG dùng mọi công cụ bản vẽ, gồm chạy lệnh AutoCAD và chạy mã Python trên máy này với quyền của bạn, không hỏi lại.' + #13#10#13#10 +
-    'Chữ trong bản vẽ hoặc tệp đính kèm (ví dụ DWG nhận từ người khác) có thể chứa chỉ dẫn độc khiến Claude chạy mã: đọc, sửa, xoá tệp, ' +
-    'đọc thông tin đăng nhập Claude (%USERPROFILE%\.claude\.credentials.json), gửi dữ liệu ra ngoài. Ảnh hưởng kéo dài tới khi bấm "Mới".' + #13#10#13#10 +
-    'Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới nhà cung cấp AI bạn chọn trong palette: Claude -> Anthropic; Codex -> OpenAI; Google -> Google (Antigravity). ' +
-    'Mỗi nơi có điều khoản dữ liệu riêng; Codex và Antigravity (Google) chỉ được cài khi bạn chọn ở bước "Chọn tác vụ" và bị bỏ chọn mặc định.' + #13#10#13#10 +
+    'Palette có thể tự sửa bản vẽ bằng các công cụ CAD đã đăng ký, không hỏi lại từng thao tác.' + #13#10#13#10 +
+    'Khi đổi nhà cung cấp trong cùng DWG, khung chat được giữ và một trích đoạn có thể được gửi tới nhà cung cấp mới.' + #13#10#13#10 +
     'Codex với tài khoản ChatGPT chạy mã JavaScript do AI viết trong một tiến trình riêng (không đọc/ghi tệp, không mạng); mã đó chỉ gọi được công cụ AutoCAD của palette, cùng mức rủi ro như các công cụ đó.' + #13#10#13#10 +
     'Thông tin đăng nhập nằm ở tệp riêng cho từng nhà cung cấp: Claude: %USERPROFILE%\.claude\.credentials.json; Codex: <thư mục cài>\codex-home\auth.json; ' +
-    'Google (Antigravity): đăng nhập nằm trong Windows Credential Manager của tài khoản Windows này, DÙNG CHUNG với Antigravity IDE/CLI của bạn; cuộc trò chuyện + nhật ký ở <thư mục cài>\agy-home. Chữ trong bản vẽ độc có thể khiến AI đọc các tệp này hoặc token Antigravity; thư mục riêng của Codex/Google bị khoá chỉ cho tài khoản của bạn và bị xoá khi gỡ cài đặt. Google có thể khoá tài khoản khi dùng Antigravity qua phần mềm khác (điều khoản Antigravity §6).' + #13#10#13#10 +
+    'Google (Antigravity): đăng nhập nằm trong Windows Credential Manager của tài khoản Windows này, DÙNG CHUNG với Antigravity IDE/CLI của bạn; cuộc trò chuyện + nhật ký ở <thư mục cài>\agy-home. Thư mục riêng của Codex/Google bị khoá chỉ cho tài khoản của bạn và bị xoá khi gỡ cài đặt. Google có thể khoá tài khoản khi dùng Antigravity qua phần mềm khác (điều khoản Antigravity §6).' + #13#10#13#10 +
     'Chỉ dùng với bản vẽ và tệp tin cậy; lưu bản vẽ trước khi dùng.';
 end;
 
@@ -346,7 +343,7 @@ procedure InitializeWizard;
 var
   Memo: TNewMemo;
 begin
-  RiskPage := CreateCustomPage(wpInfoBefore, 'Rủi ro bảo mật — đọc kỹ trước khi cài', 'Palette cho Claude tự chạy lệnh và mã trên máy bạn.');
+  RiskPage := CreateCustomPage(wpInfoBefore, 'Rủi ro bảo mật — đọc kỹ trước khi cài', 'Palette cho AI sửa bản vẽ bằng công cụ CAD.');
   Memo := TNewMemo.Create(RiskPage);
   Memo.Parent := RiskPage.Surface;
   Memo.Left := 0;

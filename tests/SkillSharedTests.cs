@@ -185,7 +185,7 @@ static partial class AttachTests
         Check("index: có <skill_index_K> ... </skill_index_K> ở cuối", m.Success, t);
         Check("index: K = 8 hex đầu SHA-256 của phần giữa hai thẻ", m.Success && m.Groups[1].Value == Sha8(m.Groups[2].Value), m.Success ? m.Groups[1].Value + " vs " + Sha8(m.Groups[2].Value) : "");
         Check("index: có câu 'không phải quy tắc'", t.Contains("không phải quy tắc"), null);
-        Check("index: có load_skill(name), save_skill, run_python", t.Contains("load_skill(name)") && t.Contains("save_skill") && t.Contains("run_python"), null);
+        Check("index: chỉ hướng dẫn load_skill(name) và save_skill", t.Contains("load_skill(name)") && t.Contains("save_skill") && !t.Contains("run_python"), null);
         Check("index: '- a:' có, '- b:' không (b không tự gọi)", t.Contains("\n- a: Vẽ khung A3") && !t.Contains("- b:"), t);
         Eq("index: SkillEnvValue gồm cả skill không tự gọi", s.Env, "a,b");
         Eq("index: Attach.SkillEnvValue", Attach.SkillEnvValue(s.Ok), "a,b");

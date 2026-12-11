@@ -24,7 +24,7 @@ th{background:#f0f0f0}
 <div class="warn"><strong>Chỉ dùng với bản vẽ và tệp tin cậy.</strong> Đọc kỹ mục 7 trước khi dùng palette.</div>
 
 <h2 id="muc-1">1. Giới thiệu và yêu cầu</h2>
-<p><strong>Claude AI cho AutoCAD</strong> (phiên bản 3.3.4) là một bảng (palette) trong AutoCAD. Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, bộ não bạn chọn đọc bản vẽ và thực hiện, ví dụ: liệt kê các layer, đổi màu đối tượng, viết một đoạn lệnh, đọc dữ liệu từ bảng Excel đính kèm.</p>
+<p><strong>Claude AI cho AutoCAD</strong> (phiên bản 3.3.5) là một bảng (palette) trong AutoCAD. Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, bộ não bạn chọn đọc bản vẽ và thực hiện, ví dụ: liệt kê các layer, đổi màu đối tượng, viết một đoạn lệnh, đọc dữ liệu từ bảng Excel đính kèm.</p>
 <p>Palette có ba bộ não để chọn: <strong>Claude</strong>, <strong>Codex</strong> và <strong>Google (Antigravity)</strong>. Xem mục 11.</p>
 <p>Yêu cầu:</p>
 <ul>
@@ -36,7 +36,7 @@ th{background:#f0f0f0}
 <p>Gói cài đặt đã kèm Python, bạn không cần cài Python riêng.</p>
 
 <div class="note">
-<p><strong>Bản 3.3.4 cho AutoCAD 2018–2027 (Windows 64-bit)</strong></p>
+<p><strong>Bản 3.3.5 cho AutoCAD 2018–2027 (Windows 64-bit)</strong></p>
 <p>Gõ <code>CLAUDE</code>, mở Cài đặt, chọn nhà cung cấp rồi bấm <strong>Dán &amp; lưu</strong>. Mỗi hãng lưu key riêng theo tài khoản Windows. Với Google Antigravity, lưu key sẽ chuyển sang Gemini API. DeepSeek, Gemini API và OpenRouter dùng Python nhúng của bộ cài.</p>
 <p><strong>Có gì mới ở 3.3.3</strong></p>
 <ul>
@@ -74,8 +74,8 @@ th{background:#f0f0f0}
 <h2 id="muc-2">2. Cài đặt</h2>
 
 <h3>Bước 1. Kiểm tra tệp cài đặt (tùy chọn nhưng nên làm)</h3>
-<p>Bên cạnh <code>cad-mcp-setup-3.3.4.exe</code> có tệp <code>.sha256</code> ghi mã kiểm. Mở PowerShell trong thư mục chứa tệp và chạy:</p>
-<p><code>Get-FileHash .\cad-mcp-setup-3.3.4.exe -Algorithm SHA256</code></p>
+<p>Bên cạnh <code>cad-mcp-setup-3.3.5.exe</code> có tệp <code>.sha256</code> ghi mã kiểm. Mở PowerShell trong thư mục chứa tệp và chạy:</p>
+<p><code>Get-FileHash .\cad-mcp-setup-3.3.5.exe -Algorithm SHA256</code></p>
 <p>So sánh chuỗi mã hiển thị với nội dung tệp <code>.sha256</code>. Hai chuỗi phải giống hệt nhau. Nếu không giống, đừng cài và tải lại gói.</p>
 
 <h3>Bước 2. Vượt cảnh báo SmartScreen</h3>
@@ -355,9 +355,8 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (bộ não �
 <div class="warn">
 <p><strong>Đọc trước khi dùng skill</strong></p>
 <ul>
-<li>Skill là chương trình: nó điều khiển được công cụ run_python, tức chạy mã bất kỳ dưới tài khoản Windows của bạn (đọc/xoá tệp, gửi dữ liệu, đọc API key đã lưu). Không có sandbox. Chỉ nạp skill bạn đã tự đọc hết hoặc từ nguồn tin cậy; script kèm trong thư mục skill cũng chạy được qua run_python.</li>
+<li>Chỉ nạp skill tin cậy. Hướng dẫn trong skill có thể khiến AI sửa bản vẽ.</li>
 <li>Chữ trong bản vẽ hoặc tệp đính kèm có thể chứa chỉ dẫn giả xúi bộ não soạn skill độc. Luôn đọc kỹ bản nháp trước khi duyệt.</li>
-<li>Rủi ro không chặn được hoàn toàn: bộ não bị chỉ dẫn giả điều khiển vẫn có thể dùng run_python ghi thẳng vào thư mục skill, bỏ qua bước duyệt. Thấy skill lạ trong thư mục skill (<strong>Quản lý ▾</strong> → <strong>Mở thư mục skill</strong>) thì xoá.</li>
 <li>Mỗi lượt, palette chỉ gửi danh sách mô tả skill; nội dung đầy đủ chỉ gửi khi bộ não gọi <code>load_skill</code>. Cả hai đều được gửi tới nhà cung cấp của bộ não đang chọn (tốn token).</li>
 <li>Máy nhiều người dùng: giữ thư mục cài trong %LOCALAPPDATA% (mặc định).</li>
 <li>Bộ kiểm của palette chỉ chặn các cú pháp nguy hiểm đã biết; skill qua được bộ kiểm KHÔNG có nghĩa là an toàn.</li>
@@ -366,12 +365,12 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (bộ não �
 </div>
 
 <h2 id="muc-7">7. An toàn: chỉ dùng với bản vẽ tin cậy</h2>
-<p>Đây là nội dung giống hệt trang rủi ro bạn đã xác nhận khi cài:</p>
+<p>Chọn Google (Antigravity) để đăng nhập bằng tài khoản, hoặc Gemini API để dùng API key. Khi đổi lựa chọn trong cùng DWG, các tin nhắn vẫn hiển thị.</p>
 <div class="warn">
-<p>Palette cho phép Claude TỰ ĐỘNG dùng mọi công cụ bản vẽ, gồm chạy lệnh AutoCAD và chạy mã Python trên máy này với quyền của bạn, không hỏi lại.</p>
-<p>Chữ trong bản vẽ hoặc tệp đính kèm (ví dụ DWG nhận từ người khác) có thể chứa chỉ dẫn độc khiến Claude chạy mã: đọc, sửa, xóa tệp, đọc thông tin đăng nhập Claude (<code>%USERPROFILE%\.claude\.credentials.json</code>), gửi dữ liệu ra ngoài. Ảnh hưởng kéo dài tới khi bấm nút "+" (Hội thoại mới).</p>
+<p>Palette có thể tự sửa bản vẽ bằng các công cụ CAD đã đăng ký, không hỏi lại từng thao tác.</p>
+<p>Khi đổi nhà cung cấp trong cùng DWG, khung chat được giữ và một trích đoạn có thể được gửi tới nhà cung cấp mới.</p>
 <p>Codex với tài khoản ChatGPT chạy mã JavaScript do AI viết trong một tiến trình riêng (không đọc/ghi tệp, không mạng); mã đó chỉ gọi được công cụ AutoCAD của palette, cùng mức rủi ro như các công cụ đó.</p>
-<p>Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic. Chỉ dùng với bản vẽ và tệp tin cậy; lưu bản vẽ trước khi dùng.</p>
+<p>Nội dung bản vẽ, yêu cầu và tệp đính kèm được gửi tới nhà cung cấp đã chọn. Chỉ dùng với bản vẽ và tệp tin cậy; lưu bản vẽ trước khi dùng.</p>
 </div>
 <p>Quy tắc thực hành:</p>
 <ul>
@@ -430,7 +429,7 @@ description: Mô tả ngắn skill này làm gì và khi nào dùng (bộ não �
 
 <h2 id="muc-10">10. Quản trị viên: cài đặt hàng loạt</h2>
 <p>Lệnh cài im lặng, chạy không hiện hộp thoại:</p>
-<p><code>cad-mcp-setup-3.3.4.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ACCEPTRISK=yes</code></p>
+<p><code>cad-mcp-setup-3.3.5.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ACCEPTRISK=yes</code></p>
 <ul>
 <li><code>/ACCEPTRISK=yes</code> là bắt buộc: khi thiếu, Setup dừng. Thêm vào lệnh nghĩa là người dùng đã đọc mục 7.</li>
 <li>Để Setup cài Claude Code, thêm <code>/MERGETASKS="claudecli"</code>. Không có tham số này thì Setup không tải Claude Code.</li>

@@ -149,7 +149,7 @@ static partial class AttachTests
     static void AgySettingsTests()
     {
         string want = "{\"permissions\":{\"allow\":[\"mcp(autocad/*)\"],\"deny\":[\"command(*)\",\"unsandboxed(*)\",\"read_file(*)\",\"write_file(*)\",\"read_url(*)\",\"execute_url(*)\",\"download_url(*)\"]},"
-            + "\"agentMode\":\"default\",\"toolPermission\":\"request-review\",\"allowNonWorkspaceAccess\":false,\"trustedWorkspaces\":[],\"useG1Credits\":false}";
+            + "\"agentMode\":\"default\",\"toolPermission\":\"strict\",\"allowNonWorkspaceAccess\":false,\"trustedWorkspaces\":[],\"useG1Credits\":false}";
         Eq("agy settings: golden byte (L1, D4)", Prov.AgySettings(), want);
         Check("agy settings: JSON hợp lệ, không key", J(Prov.AgySettings()).ContainsKey("permissions") && !Prov.AgySettings().Contains("AIza"), null);
         Eq("agy mcp_config: không server nào (autocad chỉ qua session/new)", Prov.AgyMcpConfig, "{\"mcpServers\":{}}");
@@ -163,6 +163,8 @@ static partial class AttachTests
 
     static void AgyPrepareTests(string root)
     {
+        PFile(Path.Combine(root, @"python\python.exe"));
+        PFile(Path.Combine(root, "AgyToolGuard.py"));
         string g = Prov.AgyGDir(root), cli = Path.Combine(g, "antigravity-cli"), cfg = Path.Combine(g, "config");
         string A = "11111111-2222-3333-4444-555555555555", B = "66666666-7777-8888-9999-000000000000";
         Prov.PrepareHome(root, "gemini", null, "account", null, null);
@@ -192,7 +194,7 @@ static partial class AttachTests
             Check("R4 keepSid=A: mục của B bị xoá", !has(@"antigravity-cli\brain\" + B) && !has(@"antigravity-cli\conversations\" + B + ".db") && !has(@"antigravity-cli\annotations\" + B + ".pbtxt"), null);
             Check("R4: implicit, mcp, crashes, knowledge, config\\projects, config\\plugins, hooks.json, GEMINI.md, skills bị xoá",
                 !has(@"antigravity-cli\implicit") && !has(@"antigravity-cli\mcp") && !has(@"antigravity-cli\crashes\c.log") && !has(@"antigravity-cli\knowledge") && !has(@"config\projects")
-                && !has(@"config\plugins") && !has(@"config\hooks.json") && !has("GEMINI.md") && !has("skills"), null);
+                && !has(@"config\plugins") && ReadU(Path.Combine(cfg, "hooks.json")) == Prov.AgyHookConfig(root, true) && !has("GEMINI.md") && !has("skills"), null);
             Check("R4: mục trong danh sách trắng còn (cache\\onboarding, installation_id, builtin, .migrated)",
                 has(@"antigravity-cli\cache\onboarding.json") && has(@"antigravity-cli\installation_id") && has(@"antigravity-cli\builtin\skills\run-workflow\SKILL.md") && has(@"config\.migrated"), null);
             // 3.3.2 S5 + N6 (sửa ca cũ: trước đây đòi log\acp.log và tóm tắt còn): không có agy sống -> tóm tắt + jetski_state + log\ bị xoá KỂ CẢ khi keepSid khác null
@@ -390,6 +392,8 @@ static partial class AttachTests
         string root = PTmp();
         try
         {
+            PFile(Path.Combine(root, @"python\python.exe"));
+            PFile(Path.Combine(root, "AgyToolGuard.py"));
             string g = Prov.AgyGDir(root), cli = Path.Combine(g, "antigravity-cli"), hd = Path.Combine(root, "history");
             string A = "11111111-2222-3333-4444-555555555555", H = "66666666-7777-8888-9999-000000000000", X = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
             Prov.PrepareHome(root, "gemini", null, "account", null, null);
@@ -744,10 +748,10 @@ static partial class AttachTests
         var pdfA = new Attachment { Name = "ban-ve.pdf", Kind = "pdf", MediaType = "application/pdf", Data = "JVBERi0xLjQ=", Detail = "PDF", Bytes = 8, Sha = "ABCD" };
         var lst = new List<Attachment> { imgA, pdfA };
         string sp = Prov.SystemPromptFor("gemini");
-        Check("guard §3.2a: SystemPromptFor(Gemini) có luật 'CHỈ có các tool mcp_autocad_*', mcp_autocad_run_python, ảnh/PDF đã nằm trong tin nhắn", sp.Contains("CHỈ có các tool mcp_autocad_*") && sp.Contains("mcp_autocad_run_python") && sp.Contains("Ảnh và PDF đính kèm đã nằm sẵn trong tin nhắn")
+        Check("guard §3.2a: SystemPromptFor(Gemini) có luật 'CHỈ có các tool mcp_autocad_*', từ chối công cụ thiếu, ảnh/PDF đã nằm trong tin nhắn", sp.Contains("CHỈ có các tool mcp_autocad_*") && !sp.Contains("mcp_autocad_run_python") && sp.Contains("thao tác chưa được hỗ trợ") && sp.Contains("Ảnh và PDF đính kèm đã nằm sẵn trong tin nhắn")
             && sp.Contains("read_file") && sp.Contains("manage_task") && sp.Contains("call_mcp_tool"), null);
-        Eq("guard: SystemPromptFor(Claude) byte-identical (golden; 3.3.2: thêm câu <lich_su_cu_…>)", ShaOf(Prov.SystemPromptFor("claude")), "bec42c55a967b696");
-        Eq("guard: SystemPromptFor(Codex) byte-identical (golden)", ShaOf(Prov.SystemPromptFor("codex")), "93c2fa30007da4a5");
+        Eq("guard: SystemPromptFor(Claude) byte-identical (golden; 3.3.2: thêm câu <lich_su_cu_…>)", ShaOf(Prov.SystemPromptFor("claude")), "518e68c3e330902a");
+        Eq("guard: SystemPromptFor(Codex) byte-identical (golden)", ShaOf(Prov.SystemPromptFor("codex")), "e2cee2360ab00da3");
         Eq("guard: BuildInput(Codex, ảnh + PDF) byte-identical (golden)", ShaOf(Prov.BuildInput("codex", "Q", lst, null, null, 0, null, "n0nce123")), "8f523c9316b905ea");
         Eq("guard: BuildInput(Codex, PDF có tên) byte-identical (golden)", ShaOf(Prov.BuildInput("codex", "Q", lst, null, null, 0, null, "n0nce123", new Dictionary<string, string> { { "ABCD", "pdf1-ban-ve.pdf" } })), "b655a1666dc6cd43");
         string gi = Prov.BuildInput("gemini", "Q", lst, null, null, 5, "11111111-2222-3333-4444-555555555555", "n0nce123");
