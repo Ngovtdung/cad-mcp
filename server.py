@@ -513,6 +513,34 @@ def list_blocks(limit: int = 500) -> list[dict]:
 # ---------- sửa đối tượng ----------
 
 @_tool()
+def summarize_handles(handles: list[str]) -> dict:
+    """Count distinct selected entities by type, layer and effective block name. Only reads the supplied handles."""
+    if len(handles) > 500 or any(not re.fullmatch(r"[0-9A-Fa-f]{1,16}", h) for h in handles):
+        raise ValueError("Expected at most 500 AutoCAD handles")
+    doc = _doc()
+    types, layers, blocks, missing = {}, {}, {}, []
+    for handle in dict.fromkeys(h.upper() for h in handles):
+        try:
+            entity = doc.HandleToObject(handle)
+            kind, layer_name = entity.ObjectName, entity.Layer
+            block = None
+            if kind == "AcDbBlockReference":
+                try:
+                    block = entity.EffectiveName
+                except (AttributeError, pythoncom.com_error):
+                    block = entity.Name
+        except (AttributeError, pythoncom.com_error):
+            missing.append(handle)
+            continue
+        types[kind] = types.get(kind, 0) + 1
+        layers[layer_name] = layers.get(layer_name, 0) + 1
+        if block:
+            blocks[block] = blocks.get(block, 0) + 1
+    return {"entities": sum(types.values()), "types": types, "layers": layers,
+            "block_references": blocks, "unreadable_handles": missing}
+
+
+@_tool()
 def get_entity(handle: str) -> dict:
     """Đọc chi tiết 1 đối tượng: toạ độ, bán kính, chữ, chiều dài, diện tích, ..."""
     e = _doc().HandleToObject(handle)

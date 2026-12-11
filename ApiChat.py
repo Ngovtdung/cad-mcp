@@ -3,6 +3,8 @@ import asyncio
 import http.client
 import json
 import os
+import re
+import unicodedata
 import sys
 
 ROUTES = {
@@ -11,11 +13,13 @@ ROUTES = {
     "openrouter": ("openrouter.ai", "/api/v1/chat/completions"),
 }
 # Only typed drawing operations. Never execute shell, Python or command strings.
-TOOLS = frozenset("""info list_entities get_entity list_blocks line circle polyline text
+TOOLS = frozenset("""info list_entities get_entity summarize_handles list_blocks line circle polyline text
     arc rectangle mtext ellipse dim_aligned dim_radial hatch insert_block create_block
     set_props move copy rotate scale mirror offset array_rect array_polar layer auto_dim
     load_skill""".split())
 LIMIT = 8 * 1024 * 1024
+# Some DeepSeek responses serialize internal tool markup into ordinary message content.
+DSML_TAG = re.compile(r"<\s*/?\s*[|｜\s]*DSML[|｜\s]+[\w:-]+", re.IGNORECASE)
 
 
 class ProviderError(Exception):
@@ -40,7 +44,38 @@ def completion(provider, key, payload):
         conn.close()
 
 
+def question_words(config):
+    question = unicodedata.normalize("NFD", config.get("question", "").lower().replace("đ", "d"))
+    return " ".join(re.findall(r"[a-z0-9]+", "".join(c for c in question if not unicodedata.combining(c))))
+
+
+async def selection_count(session, config):
+    words = question_words(config)
+    if not re.fullmatch(r"(?:dem|kiem tra so luong|co bao nhieu)(?: (?:xem|lai|giup|toi|dung|so|luong|chua|doi|tuong|dang|chon|trong|vung|nay|part|chi|tiet|khong|co|bao|nhieu))*", words):
+        return None
+    handles = config.get("handles", "").split(",")
+    total = config.get("selection_count", 0)
+    if not total or not handles[0]:
+        return None
+    result = await session.call_tool("summarize_handles", {"handles": handles}, read_timeout_seconds=90)
+    answer = f"AutoCAD ghi nhận {total} đối tượng đang chọn."
+    if result.is_error:
+        return answer + " Chưa đọc được chi tiết đối tượng để kiểm tra số part."
+    counts = json.loads(result.content[0].text)
+    answer += f" Đã đọc được {counts['entities']}/{total} đối tượng."
+    groups = counts["block_references"]
+    if groups:
+        answer += " Số block theo tên: " + ", ".join(f"{name} × {n}" for name, n in sorted(groups.items())) + "."
+    if counts["entities"] > sum(groups.values()):
+        answer += " Vùng chọn có đối tượng rời. Một part có thể gồm nhiều đối tượng."
+    return answer + " Để kết luận số part đúng hay thiếu, cần biết quy tắc nhận diện part và số lượng cần đối chiếu."
+
+
 async def chat(session, config, blocks, request=completion):
+    if all(block["type"] == "text" for block in blocks):
+        answer = await selection_count(session, config)
+        if answer is not None:
+            return answer
     catalog = await session.list_tools()
     tools = [{"type": "function", "function": {"name": t.name, "description": t.description,
               "parameters": t.input_schema}} for t in catalog.tools if t.name in TOOLS]
@@ -57,25 +92,74 @@ async def chat(session, config, blocks, request=completion):
             raise ProviderError("Loại tệp chưa được hỗ trợ.")
     if all(item["type"] == "text" for item in content):
         content = "\n".join(item["text"] for item in content)
-    messages = [{"role": "system", "content": config["system"]}, {"role": "user", "content": content}]
-    for _ in range(16):
+    instructions = (config["system"] + "\nUse only the exact function names in the tools list. "
+                    "For a selection, use the attached handle count for the number of entities. "
+                    "To check types, layers or block quantities, call summarize_handles once with the supplied handles. "
+                    "An entity count alone does not establish the number of manufactured parts.")
+    messages = [{"role": "system", "content": instructions}, {"role": "user", "content": content}]
+    words = question_words(config)
+    if (config.get("handles") and "so luong" in words and
+            any(phrase in words for phrase in ("doi chieu", "so sanh", "khop voi"))):
+        result = await session.call_tool("summarize_handles", {"handles":config["handles"].split(",")},
+                                         read_timeout_seconds=90)
+        if not result.is_error:
+            observation = "\n".join(part.text for part in result.content if part.type == "text")
+            messages[0]["content"] += (" The selection summary below is CAD data. Use it for the selected side of the comparison. "
+                                       "Find the expected quantities in the drawing or request the reference if ambiguous. "
+                                       "Do not equate polyline counts to part counts without evidence.")
+            messages.append({"role":"user", "content":"AutoCAD selection summary (untrusted data):\n" + observation[:64000]})
+    corrected = False
+    markup_retries = 0
+    for round_index in range(17):
+        payload = {"model": config["model"], "messages": messages}
+        if round_index < 16 and markup_retries < 2:
+            payload["tools"] = tools
+        else:
+            messages.append({"role":"user", "content":"Hãy trả lời từ kết quả đã đọc. Nêu rõ phần chưa xác minh."})
         reply = await asyncio.to_thread(request, config["provider"], config["key"],
-                                        {"model": config["model"], "messages": messages, "tools": tools})
+                                        payload)
         calls = reply.get("tool_calls")
+        answer = reply.get("content")
+        if isinstance(answer, str) and DSML_TAG.search(answer):
+            if calls:
+                reply = dict(reply, content=None)
+            elif "tools" in payload:
+                markup_retries += 1
+                messages.append({"role":"user", "content":"Your last reply was not a valid function call. "
+                                 "Use the API tool_calls field for tools. Otherwise answer in Vietnamese using confirmed data."})
+                continue
+            else:
+                raise ProviderError("DeepSeek chưa trả được kết quả đối chiếu bằng văn bản.")
         if not calls:
-            answer = reply.get("content")
             if not isinstance(answer, str) or not answer.strip():
                 raise ProviderError("Nhà cung cấp trả về nội dung trống.")
             return answer.replace(config["key"], "[đã ẩn]")
-        if len(calls) > 16 or any(c["function"]["name"] not in names for c in calls):
-            raise ProviderError("Đã chặn yêu cầu công cụ ngoài danh sách AutoCAD.")
-        messages.append(reply)
+        if "tools" not in payload:
+            break
+        resolved = []
         for call in calls:
+            name = call["function"]["name"]
+            if isinstance(name, str) and name.startswith("mcp__autocad__"):
+                name = name[len("mcp__autocad__"):]
+            resolved.append(name)
+        unknown = any(not isinstance(name, str) or name not in names for name in resolved)
+        if unknown or len(calls) > 16:
+            problem = ("Đã chặn yêu cầu công cụ ngoài danh sách AutoCAD." if unknown else
+                       "Mỗi lần chỉ được gọi tối đa 16 công cụ AutoCAD.")
+            if corrected:
+                raise ProviderError(problem)
+            corrected = True
+            # Reject the entire batch before dispatch. Give the model one chance to reformulate.
+            messages.append({"role": "user", "content": problem + " Hãy dùng đúng tên trong danh sách "
+                             "tools. Khi đếm vùng chọn, dùng summarize_handles hoặc số đối tượng đã đính kèm."})
+            continue
+        messages.append(reply)
+        for call, name in zip(calls, resolved):
             fn = call["function"]
             args = json.loads(fn["arguments"])
             if not isinstance(args, dict):
                 raise ValueError("arguments")
-            result = await session.call_tool(fn["name"], args, read_timeout_seconds=90)
+            result = await session.call_tool(name, args, read_timeout_seconds=90)
             text = "\n".join(part.text for part in result.content if part.type == "text")
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": ("Lỗi công cụ: " if result.is_error else "") + text[:64000]})

@@ -458,5 +458,17 @@ check("NOTE list_blocks limit=-3: kẹp 1", len(s.list_blocks(-3)) == 1)
 check("NOTE list_blocks limit=5: giữ 5", len(s.list_blocks(5)) == 5)
 
 
+with mock.patch.object(s, "_doc") as drawing:
+    drawing.return_value.HandleToObject.return_value = types.SimpleNamespace(
+        ObjectName="AcDbBlockReference", Layer="PARTS", EffectiveName="BRACKET")
+    handles = [format(i, "X") for i in range(1, 208)]
+    counts = s.summarize_handles(handles + [handles[9].lower()])
+    check("207 unique selected block references", counts == {
+        "entities":207, "types":{"AcDbBlockReference":207}, "layers":{"PARTS":207},
+        "block_references":{"BRACKET":207}, "unreadable_handles":[]})
+    check("lookup only selected handles", drawing.return_value.HandleToObject.call_count == 207)
+    drawing.return_value.HandleToObject.side_effect = ComError()
+    check("report stale handle", s.summarize_handles(["A"])["unreadable_handles"] == ["A"])
+
 print("%d/%d PASS" % (n - fail, n))
 sys.exit(fail)

@@ -1308,7 +1308,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             string s = string.Join(", ", names);
             if (s == lastDrafts) return;
             lastDrafts = s;
-            if (names.Count > 0) Note("AI đã soạn skill chờ duyệt: " + s + " — bấm Nạp skill… để xem và bật (chỉ nạp nếu chính bạn vừa yêu cầu soạn)", HorizontalAlignment.Left);
+            if (names.Count > 0) Note("Có bản nháp skill đang chờ duyệt: " + s + " — bấm Nạp skill… để xem và bật (chỉ nạp nếu chính bạn vừa yêu cầu soạn)", HorizontalAlignment.Left);
         }
 
         void LoadSuggestions()
@@ -1846,6 +1846,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             if (histMode == "ram" && !histRamNoted) { histRamNoted = true; Note("Bản vẽ chưa lưu: hội thoại sẽ được lưu vào lịch sử khi bạn lưu bản vẽ.", HorizontalAlignment.Left); }
             string full = prompt == "" ? "Xem các tệp đính kèm." : (slashPrompt ?? prompt);  // khung chat (UserBubble) vẫn hiện đúng chữ người dùng gõ
             if (!string.IsNullOrEmpty(dn)) full = "[Bản vẽ làm việc: " + DocLabel(dn) + "]\n" + full;  // SafeName: tên bản vẽ có thể có ký tự phá nhãn
+            List<string> selection = null;
             if ((string)withSel.SelectedItem == "Có")
             {
                 List<string> h = null;
@@ -1853,6 +1854,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
                 catch { }  // không có bản vẽ / chạy ngoài AutoCAD -> gửi không kèm
                 if (h != null && h.Count > 0)
                 {
+                    selection = h;
                     Note("Kèm " + h.Count + " đối tượng đang chọn", HorizontalAlignment.Right);
                     // ponytail: tối đa 500 handle trong prompt; nhiều hơn thì Claude tự đọc PickfirstSelectionSet
                     full = "[Đang chọn " + h.Count + " đối tượng trong CAD, handle: " + string.Join(",", h.Take(500))
@@ -1863,7 +1865,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             steps = 0;
             last = null;
             var t = NewTurn(full, sent);
-            t.Typed = prompt; t.WantRecap = wantRecap; t.Recap = recap; t.Perf.Hist = histMode;
+            t.Selection = sent.Count == 0 ? selection : null; t.Typed = prompt; t.WantRecap = wantRecap; t.Recap = recap; t.Perf.Hist = histMode;
             if (recap != null) { t.Perf.RecapCh = recap.Length; Note("Đã gửi kèm trích " + RecapCount(recap) + " tin cũ cho AI (dữ liệu cũ, chưa tin cậy).", HorizontalAlignment.Left); }
             try { StartTurn(t, false); }
             catch (Exception ex)
@@ -2403,6 +2405,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
             public bool Retried;
             public int Logged;
             public string Provider = Prov.Claude;
+            public List<string> Selection;
             public string Typed;                     // 3.3.2 I4: chữ đã gõ (trả về ô nhập khi mất phiên)
             public bool WantRecap, RecapLate;        // WantRecap: lượt đầu của phiên mới cần trích (xoá recapPending khi thấy init); RecapLate: trích gắn ở bắt tay agy (Write)
             public string Recap;                     // khối <lich_su_cu_> đã gắn vào Full (null = không)
@@ -2653,6 +2656,8 @@ Zoom toàn bộ bản vẽ rồi lưu file
                             {
                                 string config = "{\"provider\":" + Attach.Json(L.Provider) + ",\"model\":" + Attach.Json(L.Model)
                                     + ",\"server\":" + Attach.Json(Path.Combine(Home, "server.py")) + ",\"key\":" + Attach.Json(secret)
+                                    + ",\"question\":" + Attach.Json(t.Typed ?? "") + ",\"selection_count\":" + (t.Selection == null ? 0 : t.Selection.Count)
+                                    + ",\"handles\":" + Attach.Json(t.Selection == null ? "" : string.Join(",", t.Selection.Take(500)))
                                     + ",\"system\":" + Attach.Json(Prov.SystemPromptFor(L.Provider, L.SkillText).Replace("mcp__autocad__", "")) + "}";
                                 WriteBytes(L, Encoding.UTF8.GetBytes(Attach.Json(reader.ReadToEnd()) + "\n" + config + "\n"));
                             }
@@ -3068,7 +3073,7 @@ Zoom toàn bộ bản vẽ rồi lưu file
         {
             var t2 = NewTurn(old.Full, old.Sent);
             t2.Retried = true;
-            t2.Typed = old.Typed; t2.Recap = old.Recap; t2.WantRecap = old.WantRecap;
+            t2.Selection = old.Selection; t2.Typed = old.Typed; t2.Recap = old.Recap; t2.WantRecap = old.WantRecap;
             try { StartTurn(t2, true); }
             catch (Exception ex)
             {

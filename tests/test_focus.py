@@ -65,7 +65,7 @@ def real_mcp_case():
     """Ca 4 (tiến trình riêng): tools/list giữ nguyên tên + schema với mcp thật."""
     s = load(real_mcp=True)
     tools = {t.name: t for t in asyncio.run(s.mcp.list_tools())}
-    check("ca 4: đủ 40 tool CAD", len(tools) == 40 and "read_pdf" in tools and "load_skill" in tools, len(tools))
+    check("ca 4: đủ 41 tool CAD", len(tools) == 41 and "summarize_handles" in tools and "read_pdf" in tools and "load_skill" in tools, len(tools))
     for name in ("screenshot", "zoom_extents", "undo", "redo", "mirror", "offset", "array_rect",
                  "array_polar", "ellipse", "create_block", "list_blocks", "save_skill"):
         check("ca 4: có tool " + name, name in tools)
