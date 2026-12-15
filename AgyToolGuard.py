@@ -7,7 +7,7 @@ CAD_TOOLS = frozenset("""
     mtext ellipse dim_aligned dim_radial hatch insert_block create_block list_blocks
     get_entity set_props move copy rotate scale mirror offset array_rect array_polar
     layer open_drawing new_drawing save message undo redo save_skill load_skill
-    auto_dim screenshot read_pdf
+    auto_dim screenshot read_pdf summarize_handles run_python
 """.split())
 
 

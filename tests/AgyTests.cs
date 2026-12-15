@@ -748,10 +748,10 @@ static partial class AttachTests
         var pdfA = new Attachment { Name = "ban-ve.pdf", Kind = "pdf", MediaType = "application/pdf", Data = "JVBERi0xLjQ=", Detail = "PDF", Bytes = 8, Sha = "ABCD" };
         var lst = new List<Attachment> { imgA, pdfA };
         string sp = Prov.SystemPromptFor("gemini");
-        Check("guard §3.2a: SystemPromptFor(Gemini) có luật 'CHỈ có các tool mcp_autocad_*', từ chối công cụ thiếu, ảnh/PDF đã nằm trong tin nhắn", sp.Contains("CHỈ có các tool mcp_autocad_*") && !sp.Contains("mcp_autocad_run_python") && sp.Contains("thao tác chưa được hỗ trợ") && sp.Contains("Ảnh và PDF đính kèm đã nằm sẵn trong tin nhắn")
+        Check("guard §3.2a: SystemPromptFor(Gemini) có luật 'CHỈ có các tool mcp_autocad_*', có run_python, báo công cụ thiếu, ảnh/PDF đã nằm trong tin nhắn", sp.Contains("CHỈ có các tool mcp_autocad_*") && sp.Contains("mcp_autocad_run_python") && sp.Contains("thao tác chưa được hỗ trợ") && sp.Contains("Ảnh và PDF đính kèm đã nằm sẵn trong tin nhắn")
             && sp.Contains("read_file") && sp.Contains("manage_task") && sp.Contains("call_mcp_tool"), null);
-        Eq("guard: SystemPromptFor(Claude) byte-identical (golden; 3.3.2: thêm câu <lich_su_cu_…>)", ShaOf(Prov.SystemPromptFor("claude")), "518e68c3e330902a");
-        Eq("guard: SystemPromptFor(Codex) byte-identical (golden)", ShaOf(Prov.SystemPromptFor("codex")), "e2cee2360ab00da3");
+        Eq("guard: SystemPromptFor(Claude) byte-identical (golden; 3.3.2: thêm câu <lich_su_cu_…>)", ShaOf(Prov.SystemPromptFor("claude")), "d497cb53a7fe565a");
+        Eq("guard: SystemPromptFor(Codex) byte-identical (golden)", ShaOf(Prov.SystemPromptFor("codex")), "63a1222c255f59e8");
         Eq("guard: BuildInput(Codex, ảnh + PDF) byte-identical (golden)", ShaOf(Prov.BuildInput("codex", "Q", lst, null, null, 0, null, "n0nce123")), "8f523c9316b905ea");
         Eq("guard: BuildInput(Codex, PDF có tên) byte-identical (golden)", ShaOf(Prov.BuildInput("codex", "Q", lst, null, null, 0, null, "n0nce123", new Dictionary<string, string> { { "ABCD", "pdf1-ban-ve.pdf" } })), "b655a1666dc6cd43");
         string gi = Prov.BuildInput("gemini", "Q", lst, null, null, 5, "11111111-2222-3333-4444-555555555555", "n0nce123");

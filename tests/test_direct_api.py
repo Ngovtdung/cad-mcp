@@ -49,8 +49,9 @@ async def integration():
                 await session.initialize()
                 catalog = {t.name for t in (await session.list_tools()).tools}
                 assert {"info", "line", "circle"} <= catalog
-                assert not {"command", "run_python"} & catalog
-                for name in ("command", "run_python"):
+                assert "command" not in catalog and "run_python" in catalog
+                assert not {"run_python", "command"} & (api.TOOLS | api.READ_TOOLS)
+                for name in ("command",):
                     blocked = await session.call_tool(name, {})
                     assert blocked.is_error
                 def fake(provider, key, data):
@@ -167,12 +168,14 @@ async def integration():
                 assert await api.chat(session, config, blocks, retry_batch) == "recovered"
                 def forbidden(*args):
                     return {"tool_calls": [{"function": {"name": "run_python"}}]}
-                try:
-                    await api.chat(session, config, blocks, forbidden)
-                except api.ProviderError:
-                    pass
-                else:
-                    raise AssertionError("unexpected tool dispatch")
+                for provider in ("deepseek", "gemini-api", "openrouter"):
+                    for question in ("test", "Sửa CAD: xuất Excel bằng python"):
+                        try:
+                            await api.chat(session, dict(config, provider=provider, question=question), blocks, forbidden)
+                        except api.ProviderError:
+                            pass
+                        else:
+                            raise AssertionError("unexpected tool dispatch: " + provider)
 
 asyncio.run(integration())
 print("PASS: fixed routes, header-only key, redirects and HTTP errors, real MCP discovery, echo masking, tool allowlist")

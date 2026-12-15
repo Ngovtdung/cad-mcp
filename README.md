@@ -12,7 +12,7 @@ Bộ cài dùng Pillow 13.0.0 cho ảnh chụp CAD và ảnh trang PDF.
 
 - Tài khoản Google Antigravity tiếp tục dùng được qua `/login`. Trước mỗi lần dùng công cụ, palette cấu hình Antigravity chạy bộ kiểm tra `PreToolUse` với danh sách công cụ AutoCAD được phép. Palette cũng kiểm tra yêu cầu cấp quyền trong phiên ACP. Nếu tiến trình hook gặp lỗi, CLI có thể bỏ qua kết quả hook. Đây là giới hạn của Antigravity 1.5.13.
 - Đổi nhà cung cấp trong cùng DWG giữ các tin nhắn trên màn hình. Khi gửi tiếp, nhà cung cấp mới có thể nhận trích đoạn hội thoại cũ.
-- Bộ công cụ MCP còn 40 thao tác. Hai thao tác thực thi mã tùy ý `command` và `run_python` đã được gỡ.
+- Khôi phục `run_python` (chạy mã Python, xuất Excel bằng openpyxl) cho Claude, Codex, Google Antigravity. `command` vẫn bị gỡ. Gemini API, DeepSeek, OpenRouter không được chạy mã.
 
 ## Có gì mới ở 3.3.3
 
@@ -63,7 +63,7 @@ Bộ cài dùng Pillow 13.0.0 cho ảnh chụp CAD và ảnh trang PDF.
 
 ## Cài đặt
 
-1. Chạy `cad-mcp-setup-3.3.9.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
+1. Chạy `cad-mcp-setup-3.3.10.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
 2. Đóng AutoCAD trước khi cài. Nếu Setup báo AutoCAD đang chạy, đóng AutoCAD rồi bấm **Retry**.
 3. Đánh dấu ô "Tôi hiểu rủi ro trên và chỉ dùng palette với bản vẽ, tệp tin cậy" để bấm **Tiếp**.
 4. Cài cho người dùng hiện tại, không cần quyền quản trị. Nếu Setup không tự cài được Claude Code, làm theo hướng dẫn chính thức của Anthropic.
