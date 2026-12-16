@@ -605,6 +605,7 @@ def own_files():
         die(f"HDSD.html có src không hợp lệ: {wrong}")
     out = INST / "bin" / "Release"
     f = [(ROOT / "server.py", "app/server.py"),
+         (ROOT / "AgyToolGuard.py", "app/AgyToolGuard.py"),
          (ROOT / "xls2tsv.py", "app/xls2tsv.py"),
          (ROOT / "pdfread.py", "app/pdfread.py"),          # con PDFium của tool read_pdf (chạy bằng python nhúng + pypdfium2)
          (ROOT / "app_icon.ico", "app/app_icon.ico"),

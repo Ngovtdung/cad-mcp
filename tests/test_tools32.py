@@ -399,6 +399,13 @@ check("C2 run_python lỗi trong mã: depth vẫn về 0", s._undo_depth == 0, s
 s.line(0, 0, 1, 1)
 check("C2 sau run_python lỗi: tool thường lại có mốc", d.log[-3:] == ["start", "AddLine", "end"], d.log)
 d = fresh()
+r = s.run_python("import sys; sys.exit(3)")
+check("run_python: sys.exit trong mã không tắt server, trả traceback, depth về 0", "SystemExit" in r and s._undo_depth == 0, (r, s._undo_depth))
+r = s.run_python("print('x' * 300000)")
+check("run_python: output cắt ở 200000 ký tự", 200000 < len(r) <= 200100 and r.endswith("200000 ký tự)"), len(r))
+r = s.run_python("result = 6*7")
+check("run_python: trả biến result", r == "42\n", r)
+d = fresh()
 d.end_error = True
 r = None
 try:
@@ -475,6 +482,18 @@ check("NOTE list_blocks limit=5000: kẹp 2000", len(s.list_blocks(5000)) == 200
 check("NOTE list_blocks limit=-3: kẹp 1", len(s.list_blocks(-3)) == 1)
 check("NOTE list_blocks limit=5: giữ 5", len(s.list_blocks(5)) == 5)
 
+
+with mock.patch.object(s, "_doc") as drawing:
+    drawing.return_value.HandleToObject.return_value = types.SimpleNamespace(
+        ObjectName="AcDbBlockReference", Layer="PARTS", EffectiveName="BRACKET")
+    handles = [format(i, "X") for i in range(1, 208)]
+    counts = s.summarize_handles(handles + [handles[9].lower()])
+    check("207 unique selected block references", counts == {
+        "entities":207, "types":{"AcDbBlockReference":207}, "layers":{"PARTS":207},
+        "block_references":{"BRACKET":207}, "unreadable_handles":[]})
+    check("lookup only selected handles", drawing.return_value.HandleToObject.call_count == 207)
+    drawing.return_value.HandleToObject.side_effect = ComError()
+    check("report stale handle", s.summarize_handles(["A"])["unreadable_handles"] == ["A"])
 
 print("%d/%d PASS" % (n - fail, n))
 sys.exit(fail)

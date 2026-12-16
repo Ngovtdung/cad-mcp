@@ -5,7 +5,7 @@ set FW=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319
 set OUT=%TEMP%\cad-mcp-test
 if not exist "%OUT%" mkdir "%OUT%"
 "%FW%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:library /out:"%OUT%\ClaudePalette.dll" ^
-  /resource:"%~dp0..\ClaudePalette.xaml",ClaudePalette.xaml ^
+  /resource:"%~dp0..\ApiChat.py",ApiChat.py /resource:"%~dp0..\ClaudePalette.xaml",ClaudePalette.xaml ^
   /r:"%ACAD%\accoremgd.dll" /r:"%ACAD%\acdbmgd.dll" /r:"%ACAD%\acmgd.dll" /r:"%ACAD%\AdWindows.dll" ^
   /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Xaml.dll ^
   /r:System.IO.Compression.dll /r:System.Xml.dll ^

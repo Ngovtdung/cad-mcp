@@ -1,6 +1,26 @@
 # ClaudeCAD
 
-ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong AutoCAD để trò chuyện với Claude AI, Codex hoặc Google (Antigravity). Bạn gõ yêu cầu bằng tiếng Việt hoặc tiếng Anh, Claude đọc và sửa bản vẽ đang mở.
+ClaudeCAD 3.3.10 thêm palette AI vào AutoCAD. Bạn có thể dùng Claude, Codex, Google Antigravity, Gemini API, DeepSeek hoặc OpenRouter để hỏi về bản vẽ đang mở.
+
+[Tải bộ cài 3.3.10 và mã SHA-256](https://github.com/Ngovtdung/cad-mcp/releases/tag/3.3.10) · [Hướng dẫn cài đặt và sử dụng bản 3.3.9 (PDF)](Huong-dan-ClaudeCAD-3.3.9.pdf)
+
+## Có gì mới ở 3.3.10
+
+- Claude, Codex và Google Antigravity có thể dùng lại `run_python` để tính toán, xử lý hàng loạt và xuất Excel `.xlsx` qua `openpyxl` 3.1.5.
+- Gemini API, DeepSeek và OpenRouter vẫn chỉ dùng các công cụ CAD trong danh sách cho phép. Công cụ `command` vẫn bị gỡ.
+
+**Lưu ý khi nâng cấp từ 3.3.9.** Với ba kết nối hỗ trợ `run_python`, AI có thể chạy mã Python trên máy với quyền của tài khoản Windows đang dùng mà không hỏi lại từng lần. Chỉ mở bản vẽ và tệp đáng tin cậy, kiểm tra nội dung skill và sao lưu DWG trước khi thao tác. Phần giới hạn Python trong PDF 3.3.9 áp dụng cho bản cũ.
+
+## Có gì mới ở 3.3.9
+
+DeepSeek mặc định chỉ đọc bản vẽ. Khi đối chiếu số lượng, bạn có thể chọn đối tượng rồi hỏi như trước. Để cho phép sửa trong một lượt, bắt đầu yêu cầu bằng `Sửa CAD:`, ví dụ `Sửa CAD: vẽ một đường tròn bán kính 10`. Quyền này chỉ áp dụng cho tin nhắn hiện tại.
+
+Bộ cài dùng Pillow 13.0.0 cho ảnh chụp CAD và ảnh trang PDF.
+
+## Có gì mới ở 3.3.5
+
+- Tài khoản Google Antigravity tiếp tục dùng được qua `/login`. Trước mỗi lần dùng công cụ, palette cấu hình Antigravity chạy bộ kiểm tra `PreToolUse` với danh sách công cụ AutoCAD được phép. Palette cũng kiểm tra yêu cầu cấp quyền trong phiên ACP. Nếu tiến trình hook gặp lỗi, CLI có thể bỏ qua kết quả hook. Đây là giới hạn của Antigravity 1.5.13.
+- Đổi nhà cung cấp trong cùng DWG giữ các tin nhắn trên màn hình. Khi gửi tiếp, nhà cung cấp mới có thể nhận trích đoạn hội thoại cũ.
 
 ## Có gì mới ở 3.3.3
 
@@ -35,7 +55,7 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong Au
 
 ## Chức năng
 
-- Trò chuyện ngay trong AutoCAD, ra lệnh để bộ não (Claude, Codex hoặc Google Antigravity) vẽ hoặc sửa bản vẽ. Skill dùng chung cho cả ba.
+- Trò chuyện ngay trong AutoCAD và dùng các công cụ CAD để đọc hoặc sửa bản vẽ.
 - Hỏi về bản vẽ, ví dụ liệt kê layer, đổi màu đối tượng, viết một đoạn lệnh.
 - Làm việc với nhiều bản vẽ; mỗi bản vẽ có hội thoại riêng.
 - Đính kèm ảnh, PDF, tệp văn bản và Excel vào câu hỏi; chụp một vùng màn hình và đưa vào palette.
@@ -46,12 +66,12 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong Au
 
 - Windows 10 bản 1809 trở lên, hoặc Windows 11, máy 64-bit.
 - AutoCAD 2018 trở lên. Không hỗ trợ AutoCAD LT.
-- Tài khoản của bộ não bạn chọn: tài khoản Claude hoặc API key; tài khoản ChatGPT hoặc API key OpenAI (Codex); hoặc tài khoản Google AI Pro/Ultra (Google, qua Antigravity). Không cần API key cho Google.
+- Tài khoản Claude hoặc ChatGPT, hoặc API key cho nhà cung cấp đã chọn. Với Google, bạn có thể đăng nhập tài khoản Antigravity hoặc dùng Gemini API key.
 - Kết nối Internet. Không cần Claude Desktop.
 
 ## Cài đặt
 
-1. Chạy `cad-mcp-setup-3.3.3.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
+1. Chạy `cad-mcp-setup-3.3.10.exe`. Nếu Windows hiện "Windows protected your PC", bấm **More info** rồi **Run anyway**.
 2. Đóng AutoCAD trước khi cài. Nếu Setup báo AutoCAD đang chạy, đóng AutoCAD rồi bấm **Retry**.
 3. Đánh dấu ô "Tôi hiểu rủi ro trên và chỉ dùng palette với bản vẽ, tệp tin cậy" để bấm **Tiếp**.
 4. Cài cho người dùng hiện tại, không cần quyền quản trị. Nếu Setup không tự cài được Claude Code, làm theo hướng dẫn chính thức của Anthropic.
@@ -60,14 +80,14 @@ ClaudeCAD (Claude AI cho AutoCAD, phiên bản 3.3.3) là một palette trong Au
 ## Cách dùng
 
 - **Đăng nhập** (trong **Cài đặt**): **Tài khoản Claude** (mặc định) thì chọn **Đăng nhập Claude** khi Setup hỏi, hoặc gõ `/login` trong palette. **API key** thì nhập bằng nút **Dán & lưu**; key được mã hoá và lưu trên máy này. Đăng nhập báo lỗi 403 nghĩa là tổ chức đang chặn Claude Code; liên hệ quản trị viên CNTT.
-- **Chọn bộ não** (trong **Cài đặt**, combo **Nhà cung cấp**): **Claude**, **Codex** hoặc **Google** (Antigravity). Đổi nhà cung cấp thì hội thoại mới bắt đầu.
+- Trong **Cài đặt → Nhà cung cấp**, chọn hãng bạn muốn dùng. Khi đổi hãng trong cùng DWG, palette giữ các tin nhắn đang hiển thị.
   - **Codex**: bấm **Quản lý ▾** → **Đăng nhập Codex…** (hoặc gõ `/login`). Trình duyệt mở ra, bạn tự đăng nhập bằng tài khoản ChatGPT.
-  - **Google**: gõ `/login`. Palette đăng nhập ngầm: không có cửa sổ console và không phải dán mã. Trình duyệt mở ra, bạn tự đăng nhập bằng tài khoản Google AI Pro/Ultra. Đăng nhập này dùng chung với Antigravity IDE trên cùng tài khoản Windows; nếu máy đã đăng nhập Antigravity IDE thì không cần làm gì thêm. Sau 5 phút chưa xong thì đăng nhập tự huỷ; gõ `/login` lần nữa để huỷ ngay. Nếu Google vẫn đòi mã, gõ `/login code` để đăng nhập thủ công (mở cửa sổ console, dán mã từ trang Google).
+  - **Google (Antigravity)** dùng tài khoản Google qua `/login`. Nếu muốn dùng API key, chọn **Gemini API (Google)**.
   - **Đăng xuất Google**: gõ `/logout`. Palette hỏi xác nhận. Đăng xuất cũng làm Antigravity IDE trên tài khoản Windows này bị đăng xuất.
 - **Gửi yêu cầu**: gõ trong ô chat, **Enter** để gửi, **Shift+Enter** xuống dòng, **Esc** dừng Claude. Ví dụ: "Liệt kê các layer trong bản vẽ này", "Đổi màu các đối tượng này sang đỏ".
 - Nút **+** (Hội thoại mới, nằm bên trái **Dừng** và **Gửi**) bắt đầu hội thoại sạch, không còn ngữ cảnh cũ. Các hội thoại cũ vẫn được giữ; xem **Quản lý ▾ → Hội thoại cũ…**. Gợi ý trong `goi_y.txt`: bấm đúp để gửi luôn.
 - **Mẹo**: **Model** và **Mức suy nghĩ** (trong Cài đặt): mức cao trả lời kỹ hơn nhưng chậm, câu hỏi nhanh nên chọn low hoặc medium. Bật **Kèm đối tượng chọn** để gửi kèm đối tượng đang chọn trong AutoCAD. Phím chụp vùng Ctrl+Shift+X và ẩn/hiện palette Ctrl+5 chỉ hoạt động khi AutoCAD ở phía trước; nếu Ctrl+Shift+X làm UniKey đổi kiểu gõ, đổi sang Ctrl+Shift+Q trong Cài đặt. Trước khi gửi, kiểm tra đúng bản vẽ đang hoạt động. Đính kèm bằng kéo thả hoặc Ctrl+V, tối đa 10 tệp và 15 MB mỗi tin nhắn.
-- **An toàn**: Claude tự chạy lệnh AutoCAD và mã trên máy với quyền của bạn, không hỏi lại. Chỉ dùng với bản vẽ và tệp tin cậy, lưu bản vẽ trước khi dùng, và đọc kỹ kết quả trước khi lưu. Bản vẽ, yêu cầu và tệp đính kèm được gửi tới Anthropic. Chữ trong bản vẽ có thể chứa chỉ dẫn giả; khi chuyển sang việc khác, bấm nút **+** (Hội thoại mới).
+- Yêu cầu, ngữ cảnh bản vẽ và tệp đính kèm có thể được gửi tới nhà cung cấp bạn chọn. Công cụ CAD có thể sửa bản vẽ, hãy kiểm tra kết quả trước khi lưu.
 
 ## Skill
 
@@ -105,3 +125,11 @@ Xem `installer\docs\HDSD.html`.
 ## Giấy phép
 
 Phần mềm được phát hành theo giấy phép MIT. Copyright (c) 2026 Gaus. Xem tệp `LICENSE`.
+
+## Gemini API, DeepSeek và OpenRouter trong AutoCAD
+
+Mở lệnh `CLAUDE` → **Cài đặt → Nhà cung cấp**, chọn hãng, nhập key vào ô **API key** rồi bấm **Lưu**. Chọn **Model** hoặc giữ mặc định. Nút **×** xóa key của hãng đang chọn. Ô key luôn hiện cho mọi lựa chọn. **Dán & lưu** dùng key trong clipboard. Claude và Codex chuyển sang chế độ API sau khi lưu. Lưu key ở mục **Google (Antigravity)** sẽ chuyển sang **Gemini API (Google)**. Cùng một DWG giữ nguyên khung chat khi đổi nhà cung cấp.
+
+Ba kết nối API dùng HTTPS tới địa chỉ cố định của hãng. Key được mã hóa theo tài khoản Windows bằng DPAPI, lưu riêng theo hãng và chuyển qua pipe riêng đến tiến trình gọi HTTPS. Máy chủ công cụ CAD chỉ nhận các thiết lập cho bản vẽ. Phần báo lỗi HTTP chỉ hiển thị mã trạng thái. Key lưu bằng DPAPI vẫn có thể được giải mã bởi chương trình chạy dưới cùng tài khoản Windows.
+
+Ba hãng hỗ trợ văn bản và các công cụ CAD có kiểu tham số xác định (ví dụ đọc đối tượng, vẽ đường tròn, di chuyển). Gemini API và OpenRouter nhận thêm ảnh khi model hỗ trợ. PDF chưa được hỗ trợ qua ba kết nối này. Nội dung câu hỏi, tệp được đính kèm và kết quả công cụ được gửi đến hãng đã chọn. OpenRouter có thể chuyển tiếp đến nhà cung cấp của model.

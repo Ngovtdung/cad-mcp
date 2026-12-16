@@ -229,7 +229,7 @@ check("LOW: nguồn không đọc Credential Manager (CredRead / CredEnumerate);
 sd = body_of("void Send(")
 check("A2: /login code (không phân biệt hoa thường) -> Login(code=true); /login -> Login(false); menu giữ Login()",
       'prompt.Equals("/login code", StringComparison.OrdinalIgnoreCase)' in sd and "Login(loginCode)" in sd and "LoginAi(lp, code)" in body_of("void Login("))
-check("T11: không còn Code Assist / gemini.js / Gemini CLI trong chữ UI + Providers; có cảnh báo điều khoản §6 và câu run_python đọc được token", "Code Assist" not in src and "Code Assist" not in pr and "gemini.js" not in src and "Gemini CLI" not in src and "điều khoản Antigravity §6" in src and "run_python) có thể đọc token Antigravity" in src)
+check("Google has a pre-execution hook and keeps the account chat entry point", "hooks.json" in pr and "PreToolUse" in pr and "AgyToolGuard.py" in pr and "GoogleAccountGate" not in src)
 check("AccountInfoAi: mọi return có tiền tố phiên bản", body_of("static string AccountInfoAi(").count("return ") == body_of("static string AccountInfoAi(").count("return v + "))
 check("PDF codex (§2.5): CAD_CLAUDE_ATT_DIR chỉ cho Codex có PDF (Spawn), KHÔNG có ở Gemini/Claude; thư mục tạo qua FreshLockedDir (LockDir) rồi CreateNew; xoá ở NewChat/Shutdown/CleanStalePins",
       "CAD_CLAUDE_ATT_DIR" in body_of("Live Spawn(") and "attEnv = prov == Prov.Codex" in body_of("Live Spawn(") and "CAD_CLAUDE_ATT_DIR" not in body_of("void AcpHandshake(")

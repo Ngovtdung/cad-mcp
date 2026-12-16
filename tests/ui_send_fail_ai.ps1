@@ -10,6 +10,7 @@ param(
   # thi Google bi chan dung nhu san pham -> script bao SKIP phan Google; khi do dung -TmpBase <thu muc ngoai repo>
   [string]$TmpBase = [IO.Path]::GetTempPath(),
   # -Only history: chỉ chạy phần lịch sử theo bản vẽ (3.3.2, cuối tệp); mặc định chạy tất cả
+  # -Only provider-switch runs the same-DWG WPF provider selector regression.
   [string]$Only = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -24,6 +25,9 @@ $home1 = Join-Path $tmp 'home'
 New-Item -ItemType Directory -Force $home1 | Out-Null
 $python = (Get-Command python -ErrorAction Stop).Source
 @{ mcpServers = @{ autocad = @{ command = $python; args = @('server.py') } } } | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $home1 'mcp.json')
+New-Item -ItemType Directory -Force (Join-Path $home1 'python') | Out-Null
+Copy-Item -LiteralPath $python -Destination (Join-Path $home1 'python/python.exe')
+Copy-Item -LiteralPath (Join-Path $Repo 'AgyToolGuard.py') -Destination $home1
 $log = Join-Path $tmp 'fake.log'; $pidf = Join-Path $tmp 'fake.pids'; $scen = Join-Path $tmp 'scen.txt'
 $env:FAKE_LOG = $log; $env:FAKE_PIDFILE = $pidf; $env:FAKE_SCEN = $scen
 $env:CAD_FAKE_LOG = $log; $env:CAD_FAKE_PIDFILE = $pidf; $env:CAD_FAKE_SCEN = $scen   # FakeAgy: env của agy dựng theo danh sách trắng (chỉ CAD_* sống sót)
@@ -78,7 +82,7 @@ function KeyIn($log) { $s = (Get-Content $log -Raw -ErrorAction SilentlyContinue
 try {
   $ui = [Activator]::CreateInstance($t)
   Reg 'Hotkeys' $null
-  if ($Only -ne 'history') {
+  if ($Only -notin 'history', 'provider-switch') {
   # ============================ CODEX ============================
   Provider 'codex' $fc
   Scen 'ok'; Reset
@@ -637,6 +641,7 @@ try {
   function Sid { F 'sessionId' }
   Scen 'ok'
 
+  if ($Only -ne 'provider-switch') {
   # ---- H1 Claude: 1 luot -> Shutdown -> UI moi cung docName: lich su hien mo, luot ke --resume dung id cu
   SetBrain 'claude' $fk; Reset
   $d1 = @{ n = (NewDoc) }
@@ -691,6 +696,7 @@ try {
   Check 'H5: luot ke khong --resume' ((LogL) -contains 'RESUME|none') ((LogL) -join ' ')
   M 'Shutdown' @()
 
+  }
   # ---- H6: doi provider (combo that): log + tep con, s:null r:doi, khong xoa man hinh
   SetBrain 'codex' $fc; Reset
   $d6 = @{ n = (NewDoc) }
@@ -704,12 +710,22 @@ try {
   Check 'H6: log KHONG bi xoa + co ghi chu doi' ((AllChat) -like '*h6-mot*' -and (AllChat) -like '*Đã chuyển sang Claude: AI bắt đầu phiên mới*') (AllChat)
   Check 'H6: tep con, khong them hoi thoai c' ((Test-Path (HFile $d6.n)) -and @(HRecs $d6.n | Where-Object { $_.t -eq 'c' }).Count -eq 1)
   Check 'H6: sessionId bo' ($null -eq (Sid))
-  $t.GetField('ExeOverride', $bf).SetValue($null, $fk); Reset
+  # Change the real provider selector without clearing the transcript or sending data to a service.
+  $selector = F 'provider'
+  foreach ($index in 1..($selector.Items.Count - 1)) {
+    $selector.SelectedIndex = $index
+    $transcript = AllChat
+    Check ("H6: same DWG keeps user and assistant messages, provider " + $index) ($transcript -like '*h6-mot*' -and $transcript -like '*codex ok*') $transcript
+  }
+  $selector.SelectedIndex = 0
+  $t.GetField('ExeOverride', $bf).SetValue($null, $fk)
   SendWait 'h6-hai'
+  Check 'H6: both turns visible after provider switch' ((AllChat) -like '*h6-mot*codex ok*h6-hai*claude ok*') (AllChat)
   Check 'H6: luot ke khong resume' ((LogL) -contains 'RESUME|none') ((LogL) -join ' ')
   Check 'H6: tep ghi tiep trong hoi thoai 1 (u h6-hai)' ((@(HRecs $d6.n | Where-Object { $_.t -eq 'u' -and $_.c -eq 1 }).Count -eq 2))
   M 'Shutdown' @()
 
+  if ($Only -ne 'provider-switch') {
   # ---- H7: Moi -> tep con, c:2; UI moi chi hien hoi thoai 2 (Welcome neu rong) + dong "Con N hoi thoai cu hon"
   SetBrain 'claude' $fk; Reset
   $d7 = @{ n = (NewDoc) }
@@ -1426,9 +1442,10 @@ try {
     Check 'H13j UI: va khong ghi tep' ((FLen $tgj) -eq -1)
   }
   }
+  }
 } finally {
   try { M 'Shutdown' @() } catch { }
-  Get-Process -Name 'fake-codex', 'fake-agy', 'fake-claude' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  Get-Process -Name 'fake-codex', 'fake-agy', 'fake-claude' -ErrorAction SilentlyContinue | Where-Object { $_.Path -in @($fc, $fg, $fk) } | Stop-Process -Force -ErrorAction SilentlyContinue
   try { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($rk, $false) } catch { }
   Start-Sleep -Milliseconds 300
   Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
